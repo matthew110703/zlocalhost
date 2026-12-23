@@ -14,6 +14,7 @@ mod dependencies;
 mod detection;
 pub mod editing;
 mod error;
+pub mod external;
 #[cfg(feature = "ffi")]
 mod ffi;
 mod fold;
@@ -42,6 +43,7 @@ mod service_manager;
 mod storage;
 mod targets;
 mod validate;
+pub mod workspace_roots;
 mod yaml;
 
 pub use agents::{
@@ -50,12 +52,15 @@ pub use agents::{
 };
 pub use ansi::{Ansi, AnsiColor, Span, StyledLine, TextStyle};
 pub use detection::{
-    CargoDetector, CommandSyntax, ComposeDetector, ENVIRONMENT_FOLDER_NAMES, NodeDetector, ProjectScanner,
-    PythonDetector, ScannedDirectory, ServiceDetector, ServiceSuggestion, detect_python_environment, merge_suggestions,
-    runs_in_python_environment,
+    CargoDetector, CommandSyntax, ComposeDetector, ENVIRONMENT_FOLDER_NAMES, GoDetector, MakefileDetector,
+    NodeDetector, ProjectScanner, PythonDetector, ScannedDirectory, ServiceDetector, ServiceSuggestion,
+    detect_python_environment, merge_suggestions, runs_in_python_environment,
 };
 pub use editing::{DirectoryEntry, DirectoryListing, ProfileInput};
 pub use error::LocalhostError;
+pub use external::{
+    ExternalService, ExternalServiceKind, list_docker_containers, list_system_services, listener_to_new_service,
+};
 pub use fuzzy::FuzzyMatch;
 pub use id::Id;
 pub use key::Key;
@@ -86,6 +91,7 @@ pub use service_manager::{
 pub use storage::UnreadableProjectFile;
 pub use targets::{Connecting, FoundOrphans, Launcher, Link, Targets};
 pub use validate::existing_project_folder;
+pub use workspace_roots::{DiscoveredRepository, WorkspaceRoots, WorkspaceRootsConfig};
 
 /// How serde writes a `SystemTime`, for the TypeScript types: specta's own
 /// description of it doesn't match.

@@ -8,7 +8,9 @@
 
 mod cargo;
 mod compose;
+mod go;
 mod grouping;
+mod makefile;
 mod manifest;
 mod node;
 mod python;
@@ -23,7 +25,9 @@ use serde::{Deserialize, Serialize};
 
 pub use cargo::CargoDetector;
 pub use compose::ComposeDetector;
+pub use go::GoDetector;
 pub use grouping::merge_suggestions;
+pub use makefile::MakefileDetector;
 pub use node::NodeDetector;
 pub use python::PythonDetector;
 pub use python_environment::{ENVIRONMENT_FOLDER_NAMES, detect_python_environment, runs_in_python_environment};
@@ -170,6 +174,8 @@ impl Default for ProjectScanner {
             Box::new(NodeDetector),
             Box::new(PythonDetector),
             Box::new(CargoDetector),
+            Box::new(GoDetector),
+            Box::new(MakefileDetector),
         ])
     }
 }

@@ -52,8 +52,11 @@ impl ServiceDetector for NodeDetector {
                     (_, None) => script.name.clone(),
                 };
                 let server = DevServer::recognize(&script.body);
+                let config_port = detect_bundler_config_port(directory);
                 let mut command_line = package_manager.run(&script.name, directory.syntax);
-                if let Some(flag) = server.as_ref().and_then(|server| server.port_flag) {
+                if config_port.is_none()
+                    && let Some(flag) = server.as_ref().and_then(|server| server.port_flag)
+                {
                     command_line +=
                         &format!("{} {flag} {}", package_manager.forwarding_arguments(), directory.syntax.port());
                 }
@@ -65,8 +68,13 @@ impl ServiceDetector for NodeDetector {
                     directory.relative_path("package.json"),
                     format!("\"{}\": {}", script.name, script.body),
                 );
-                suggestion.port = server.as_ref().and_then(|server| server.port);
-                suggestion.port_can_change = server.as_ref().is_none_or(|server| server.can_move);
+                if let Some(port) = config_port {
+                    suggestion.port = Some(port);
+                    suggestion.port_can_change = false;
+                } else {
+                    suggestion.port = server.as_ref().and_then(|server| server.port);
+                    suggestion.port_can_change = server.as_ref().is_none_or(|server| server.can_move);
+                }
                 suggestion
             })
             .collect();
@@ -117,6 +125,50 @@ fn primary_script<'a>(names: &[&'a str]) -> Option<&'a str> {
 struct Script {
     name: String,
     body: String,
+}
+
+/// Reads a static `port: <u16>` from `rspack.config.*`, `webpack.config.*`, or
+/// `vite.config.*` when present.
+fn detect_bundler_config_port(directory: &ScannedDirectory) -> Option<u16> {
+    const CONFIG_FILES: [&str; 12] = [
+        "rspack.config.ts",
+        "rspack.config.mjs",
+        "rspack.config.js",
+        "rspack.config.cjs",
+        "webpack.config.ts",
+        "webpack.config.mjs",
+        "webpack.config.js",
+        "webpack.config.cjs",
+        "vite.config.ts",
+        "vite.config.mjs",
+        "vite.config.js",
+        "vite.config.cjs",
+    ];
+    for name in CONFIG_FILES {
+        if let Some(text) = directory.read(name)
+            && let Some(port) = parse_config_port(&text)
+        {
+            return Some(port);
+        }
+    }
+    None
+}
+
+fn parse_config_port(text: &str) -> Option<u16> {
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("//") || trimmed.starts_with('*') {
+            continue;
+        }
+        let Some(rest) = trimmed.strip_prefix("port:") else { continue };
+        let digits: String = rest.trim().chars().take_while(char::is_ascii_digit).collect();
+        if let Ok(port) = digits.parse::<u16>()
+            && port > 0
+        {
+            return Some(port);
+        }
+    }
+    None
 }
 
 /// The parts of a `package.json` detection reads.

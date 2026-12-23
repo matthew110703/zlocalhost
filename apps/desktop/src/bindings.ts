@@ -420,6 +420,47 @@ async exportProject(projectId: Id, file: string) : Promise<Result<null, CommandE
     else return { status: "error", error: e  as any };
 }
 },
+async workspaceRoots() : Promise<WorkspaceRootsConfig> {
+    return await TAURI_INVOKE("workspace_roots");
+},
+async addWorkspaceRoot(root: string) : Promise<Result<WorkspaceRootsConfig, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_workspace_root", { root }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async removeWorkspaceRoot(root: string) : Promise<Result<WorkspaceRootsConfig, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_workspace_root", { root }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async dismissDiscoveredRepo(repoPath: string) : Promise<Result<WorkspaceRootsConfig, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dismiss_discovered_repo", { repoPath }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async discoverRepositories() : Promise<Result<DiscoveredRepository[], CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("discover_repositories") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async externalServices() : Promise<ExternalService[]> {
+    return await TAURI_INVOKE("external_services");
+},
+async listenerServiceDraft(listener: Listener) : Promise<ServiceDraft> {
+    return await TAURI_INVOKE("listener_service_draft", { listener });
+},
 /**
  * A Project's folder, starting in `start` (a path on `target`) when it
  * exists, or in a distro's `/home`.
@@ -1084,6 +1125,11 @@ home: string;
  */
 entries: DirectoryEntry[] }
 /**
+ * A Git repository discovered under a watched root, grouping its main
+ * checkout and any Git worktrees into one candidate Project.
+ */
+export type DiscoveredRepository = { name: string; path: string; checkouts: string[]; suggestions: ServiceSuggestion[] }
+/**
  * A named set of environment variables for a Project (e.g. Development,
  * Testing) applying to all its Services; at most one is active at a time.
  */
@@ -1097,6 +1143,8 @@ export type ExecutionTarget = { kind: "thisMachine" } |
  * A WSL distro, by the name `wsl.exe --list` gives it.
  */
 { kind: "wsl"; distro: string }
+export type ExternalService = { id: string; name: string; kind: ExternalServiceKind; state: string; ports: number[]; detail: string }
+export type ExternalServiceKind = "dockerContainer" | "homebrewService" | "windowsService"
 /**
  * A folder an action opens.
  */
@@ -1809,6 +1857,7 @@ pythonEnvironment?: string | null;
  * command doesn't run and the Run is Failed.
  */
 runBefore?: string | null }
+export type ServiceDraft = { name: string; key: string; commandLine: string; port: number | null }
 /**
  * The Service editor's fields.
  */
@@ -2015,6 +2064,7 @@ export type Variables = { values: Partial<{ [key in string]: string }>;
  * Sorted.
  */
 secretNames: string[] }
+export type WorkspaceRootsConfig = { roots: string[]; dismissed: string[] }
 
 /** tauri-specta globals **/
 

@@ -10,6 +10,7 @@ mod agents;
 mod bridge;
 mod desktop;
 mod dialogs;
+mod discovery;
 mod editors;
 mod launch;
 mod lifecycle;
@@ -140,6 +141,13 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             editors::read_project_file,
             editors::import_project,
             editors::export_project,
+            discovery::workspace_roots,
+            discovery::add_workspace_root,
+            discovery::remove_workspace_root,
+            discovery::dismiss_discovered_repo,
+            discovery::discover_repositories,
+            discovery::external_services,
+            discovery::listener_service_draft,
             dialogs::choose_folder,
             dialogs::choose_working_directory,
             dialogs::choose_project_file,
