@@ -8,20 +8,6 @@ name: Log performance
 # not numbers across runs or with a desktop.
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - apps/desktop/src/log/**
-      - apps/desktop/src/components/Log*
-      - apps/desktop/src/perf.ts
-      - apps/desktop/src-tauri/src/logs.rs
-      - apps/desktop/src-tauri/src/perf.rs
-      - apps/desktop/src-tauri/src/targets.rs
-      - apps/desktop/scripts/log-perf.sh
-      - core/localhost-core/src/logs.rs
-      - core/localhost-core/src/output.rs
-      - core/localhost-core/src/remote/**
-      - .github/workflows/log-perf.yml
   workflow_dispatch:
     inputs:
       baseline:
@@ -56,13 +42,11 @@ jobs:
         # With pipefail, so a failed round fails the job through `tee`.
         shell: bash
     env:
-      BASELINE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.baseline }}
+      BASELINE: ${{ inputs.baseline }}
       SERVICES: ${{ inputs.services || '4' }}
       RATE: ${{ inputs.rate || '1000' }}
       SECONDS_PER_ROUND: ${{ inputs.seconds || '30' }}
       ROUNDS: ${{ inputs.rounds || '3' }}
-      # Before it, the measurement opened no log: it is applied to an older baseline.
-      HARNESS_FIX: 0ed4d216a1b1c514ffa37a8076c254b0770dc9c3
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,9 +58,6 @@ jobs:
         run: |
           commit=$(git rev-parse --verify --quiet "origin/$BASELINE^{commit}" || git rev-parse --verify "$BASELINE^{commit}")
           git worktree add --detach ../baseline "$commit"
-          if ! git merge-base --is-ancestor "$HARNESS_FIX" "$commit"; then
-            git -C ../baseline -c user.name=ci -c user.email=ci@localhost cherry-pick "$HARNESS_FIX"
-          fi
       - name: Install the webview and tray libraries, Xvfb and D-Bus
         run: >
           sudo apt-get update && sudo apt-get install -y

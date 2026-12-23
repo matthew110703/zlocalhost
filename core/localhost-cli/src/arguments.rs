@@ -131,11 +131,11 @@ mod tests {
     #[test]
     fn rejects_unknown_commands_and_wrong_argument_counts() {
         assert_eq!(parsed(&["start", "acme"]), Err("Unknown command `start`.".into()));
-        assert_eq!(parsed(&["status"]), Err("Usage: localhost status <project>".into()));
-        assert_eq!(parsed(&["logs", "a", "b", "c"]), Err("Usage: localhost logs <project> [service]".into()));
-        assert_eq!(parsed(&["up"]), Err("Usage: localhost up <project> [service…]".into()));
+        assert_eq!(parsed(&["status"]), Err("Usage: zlocalhost status <project>".into()));
+        assert_eq!(parsed(&["logs", "a", "b", "c"]), Err("Usage: zlocalhost logs <project> [service]".into()));
+        assert_eq!(parsed(&["up"]), Err("Usage: zlocalhost up <project> [service…]".into()));
         assert_eq!(parsed(&["projects", "extra"]), Err("`projects` takes no arguments.".into()));
-        assert_eq!(parsed(&["mcp", "--write"]), Err("Usage: localhost mcp [--read-only]".into()));
-        assert!(parsed(&[]).unwrap_err().starts_with("Usage: localhost <command>"));
+        assert_eq!(parsed(&["mcp", "--write"]), Err("Usage: zlocalhost mcp [--read-only]".into()));
+        assert!(parsed(&[]).unwrap_err().starts_with("Usage: zlocalhost <command>"));
     }
 }

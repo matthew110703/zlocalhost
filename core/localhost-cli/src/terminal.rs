@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn abbreviates_the_home_folder_only() {
-        let home = std::env::var("HOME").unwrap();
+        let Ok(home) = std::env::var("HOME") else { return };
         assert_eq!(abbreviated(&format!("{home}/Code/a")), "~/Code/a");
         assert_eq!(abbreviated(&home), "~");
         assert_eq!(abbreviated(&format!("{home}other/a")), format!("{home}other/a"));

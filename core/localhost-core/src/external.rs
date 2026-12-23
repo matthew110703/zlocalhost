@@ -103,7 +103,7 @@ pub fn list_system_services() -> Vec<ExternalService> {
         let Ok(items) = serde_json::from_slice::<Vec<serde_json::Value>>(&output.stdout) else {
             return Vec::new();
         };
-        return items
+        items
             .into_iter()
             .filter_map(|v| {
                 let name = v.get("name")?.as_str()?.to_string();
@@ -117,7 +117,7 @@ pub fn list_system_services() -> Vec<ExternalService> {
                     detail: "Homebrew service".into(),
                 })
             })
-            .collect();
+            .collect()
     }
     #[cfg(not(target_os = "macos"))]
     {

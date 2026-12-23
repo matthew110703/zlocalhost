@@ -3,8 +3,19 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'assets/**'
+      - '.github/assets/**'
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'assets/**'
+      - '.github/assets/**'
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -20,14 +31,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - id: filter
         env:
           CORE: '^(core/|skills/|\.github/workflows/ci\.yml$)'
           DESKTOP: '^(apps/desktop/)'
+          BEFORE: ${{ github.event.before }}
         run: |
           if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
             files=$(git diff --name-only HEAD^1 HEAD)
+          elif [[ $GITHUB_EVENT_NAME == push && -n $BEFORE && $BEFORE != 0000000000000000000000000000000000000000 ]]; then
+            files=$(git diff --name-only "$BEFORE" HEAD)
           else
             files=everything
           fi
