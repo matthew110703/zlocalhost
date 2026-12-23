@@ -36,12 +36,15 @@ mod port_probe;
 mod process;
 mod project_document;
 pub mod remote;
+pub mod rules;
 mod run_environment;
 mod run_registry;
 mod run_stats;
+pub mod scripts;
 mod secrets;
 mod service_manager;
 mod storage;
+pub mod system;
 mod targets;
 mod validate;
 pub mod workspace_roots;
@@ -84,14 +87,17 @@ pub use process::{
     LaunchConfiguration, MAX_LINE_LENGTH, ProcessTree, ProcessTreeExit, StopPolicy, Termination, signal_name,
 };
 pub use project_document::{DocumentProfile, DocumentService, ProjectDocument, ProjectFileProblem, ValueKind};
+pub use rules::{CrashPolicy, HealthCheck, RulesStore, ServiceRules, UnresponsivePolicy};
 pub use run_environment::RunEnvironment;
 pub use run_registry::{Orphan, RunRegistry};
 pub use run_stats::RunStats;
+pub use scripts::{Script, ScriptStore};
 pub use secrets::{MemorySecretStore, SecretStore, SystemSecretStore};
 pub use service_manager::{
     PortChange, PortChangeReason, Run, ServiceEvent, ServiceManager, ServiceManagerOptions, ServiceState, ServiceStatus,
 };
 pub use storage::UnreadableProjectFile;
+pub use system::{ProcessUsage, SystemSnapshot, sample_system};
 pub use targets::{Connecting, FoundOrphans, Launcher, Link, Targets};
 pub use validate::existing_project_folder;
 pub use workspace_roots::{DiscoveredRepository, WorkspaceRoots, WorkspaceRootsConfig};

@@ -21,6 +21,7 @@ mod machine_editors;
 mod machines;
 mod palette;
 mod perf;
+mod rules_scripts_system;
 mod services;
 mod settings;
 mod targets;
@@ -158,6 +159,13 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             groups_worktrees::project_worktrees,
             groups_worktrees::create_project_worktree,
             groups_worktrees::remove_project_worktree,
+            rules_scripts_system::service_rules,
+            rules_scripts_system::save_service_rules,
+            rules_scripts_system::scripts,
+            rules_scripts_system::save_script,
+            rules_scripts_system::remove_script,
+            rules_scripts_system::system_snapshot,
+            rules_scripts_system::quit_keeping_services,
             dialogs::choose_folder,
             dialogs::choose_working_directory,
             dialogs::choose_project_file,

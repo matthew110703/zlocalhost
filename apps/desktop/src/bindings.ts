@@ -523,6 +523,46 @@ async removeProjectWorktree(repoPath: string, worktreePath: string) : Promise<Re
     else return { status: "error", error: e  as any };
 }
 },
+async serviceRules(serviceId: Id) : Promise<ServiceRules> {
+    return await TAURI_INVOKE("service_rules", { serviceId });
+},
+async saveServiceRules(serviceId: Id, rules: ServiceRules) : Promise<Result<null, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_service_rules", { serviceId, rules }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async scripts() : Promise<Script[]> {
+    return await TAURI_INVOKE("scripts");
+},
+async saveScript(script: Script) : Promise<Result<Script[], CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_script", { script }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async removeScript(id: Id) : Promise<Result<Script[], CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_script", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async systemSnapshot(diskWarningThresholdPercent: number) : Promise<SystemSnapshot> {
+    return await TAURI_INVOKE("system_snapshot", { diskWarningThresholdPercent });
+},
+/**
+ * Quits the desktop UI shell without stopping active Services in the shared
+ * background core (on Windows, Job Objects remain owned by the shared core).
+ */
+async quitKeepingServices() : Promise<void> {
+    await TAURI_INVOKE("quit_keeping_services");
+},
 /**
  * A Project's folder, starting in `start` (a path on `target`) when it
  * exists, or in a distro's `/home`.
@@ -1165,6 +1205,7 @@ export type CoreEvent = { kind: "library"; event: ProjectLibraryEvent } |
  * Sent after the event that changed it.
  */
 { kind: "projectState"; event: ProjectState }
+export type CrashPolicy = "nothing" | "notify" | "restartThenNotify"
 export type Cycle = { serviceId: Id; message: string }
 export type DirectoryEntry = { name: string; isDirectory: boolean }
 /**
@@ -1232,6 +1273,7 @@ dependsOn?: Id[];
  * (used in Stage 5 to point host apps at secondary remote ports).
  */
 envOverrides?: Partial<{ [key in string]: string }> }
+export type HealthCheck = { kind: "portOpen" } | { kind: "http"; url: string; interval_secs: number; timeout_secs: number }
 /**
  * The identity of a Project, Service, Profile or Run.
  * 
@@ -1733,6 +1775,7 @@ export type PortChangeReason =
  * on Linux, the time since boot. Only equality matters.
  */
 export type ProcessStartTime = { seconds: number; microseconds: number }
+export type ProcessUsage = { pid: number; name: string; memoryMb: number }
 /**
  * One Environment Profile as edited; `profile_id` is `None` for a new one.
  */
@@ -1877,6 +1920,7 @@ sampledAtMicroseconds: number;
  * `None` without a previous sample of the same Run.
  */
 cpuPercent: number | null }
+export type Script = { id: Id; name: string; key: Key; workingDirectory: string; macosCommand?: string | null; windowsCommand?: string | null; wslCommand?: string | null; askFirst?: boolean; previewCommand?: string | null }
 /**
  * One independently manageable long-running command belonging to a Project.
  * 
@@ -1965,6 +2009,7 @@ cycles: Cycle[];
  * The names of the Services that depend on it.
  */
 dependents: string[] }
+export type ServiceRules = { onCrash: CrashPolicy; restartLimit: number; backoffSecs: number[]; onUnresponsive: UnresponsivePolicy; healthCheck: HealthCheck }
 /**
  * The single, unambiguous status of a Service.
  */
@@ -2094,6 +2139,7 @@ dependencyKeys: string[];
  * The virtual environment scanning found; empty for none.
  */
 pythonEnvironment?: string }
+export type SystemSnapshot = { diskFreeGb: number; diskTotalGb: number; diskUsedPercent: number; diskWarning: boolean; heaviestProcesses: ProcessUsage[] }
 /**
  * How serde writes a `SystemTime`, for the TypeScript types: specta's own
  * description of it doesn't match.
@@ -2107,6 +2153,7 @@ export type Termination = { kind: "exited"; code: number } | { kind: "signaled";
  * The text attributes set by ANSI SGR sequences.
  */
 export type TextStyle = { foreground: AnsiColor | null; background: AnsiColor | null; isBold: boolean; isDim: boolean; isItalic: boolean; isUnderlined: boolean; isInverse: boolean; isStrikethrough: boolean }
+export type UnresponsivePolicy = "nothing" | "notify" | "restart"
 /**
  * The kind of value a Project file field takes.
  */
