@@ -135,7 +135,7 @@ impl OtherMachine {
 
     /// Its Project Configuration, as an agent there would have saved it.
     fn library(&self) -> ProjectLibrary {
-        ProjectLibrary::open(&self.data().join("localhost"), std::sync::Arc::new(MemorySecretStore::new())).unwrap()
+        ProjectLibrary::open(&self.data().join("zlocalhost"), std::sync::Arc::new(MemorySecretStore::new())).unwrap()
     }
 
     fn machine(&self, destination: &str) -> Machine {
