@@ -12,6 +12,7 @@ mod desktop;
 mod dialogs;
 mod discovery;
 mod editors;
+mod groups_worktrees;
 mod launch;
 mod lifecycle;
 mod listeners;
@@ -148,6 +149,15 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             discovery::discover_repositories,
             discovery::external_services,
             discovery::listener_service_draft,
+            groups_worktrees::groups,
+            groups_worktrees::save_group,
+            groups_worktrees::remove_group,
+            groups_worktrees::export_group_yaml,
+            groups_worktrees::start_group,
+            groups_worktrees::stop_group,
+            groups_worktrees::project_worktrees,
+            groups_worktrees::create_project_worktree,
+            groups_worktrees::remove_project_worktree,
             dialogs::choose_folder,
             dialogs::choose_working_directory,
             dialogs::choose_project_file,

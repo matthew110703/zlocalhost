@@ -461,6 +461,68 @@ async externalServices() : Promise<ExternalService[]> {
 async listenerServiceDraft(listener: Listener) : Promise<ServiceDraft> {
     return await TAURI_INVOKE("listener_service_draft", { listener });
 },
+async groups() : Promise<Group[]> {
+    return await TAURI_INVOKE("groups");
+},
+async saveGroup(group: Group) : Promise<Result<Group[], CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_group", { group }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async removeGroup(id: Id) : Promise<Result<Group[], CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_group", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async exportGroupYaml(id: Id) : Promise<Result<string, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_group_yaml", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async startGroup(id: Id) : Promise<Result<null, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_group", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async stopGroup(id: Id, otherActiveGroupIds: Id[]) : Promise<Result<null, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("stop_group", { id, otherActiveGroupIds }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async projectWorktrees(repoPath: string) : Promise<CheckoutInfo[]> {
+    return await TAURI_INVOKE("project_worktrees", { repoPath });
+},
+async createProjectWorktree(repoPath: string, destPath: string, branch: string, envFiles: string[]) : Promise<Result<string, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("create_project_worktree", { repoPath, destPath, branch, envFiles }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async removeProjectWorktree(repoPath: string, worktreePath: string) : Promise<Result<null, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_project_worktree", { repoPath, worktreePath }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * A Project's folder, starting in `start` (a path on `target`) when it
  * exists, or in a distro's `/home`.
@@ -1062,6 +1124,7 @@ nextFreePort: number | null;
  * The names of the Services that depend on it, which may still expect its Port.
  */
 dependents: string[] }
+export type CheckoutInfo = { path: string; branch: string | null; isMain: boolean; uncommittedCount: number; unpushedCount: number; prState: string | null; prUrl: string | null; reclaimableBytes: number; activeRunCount: number; safeToRemove: boolean; envDiffersFromMain: boolean }
 /**
  * A command's failure: the core's typed error, and its message for the user.
  */
@@ -1158,6 +1221,17 @@ export type Folder =
  */
 { kind: "service"; serviceId: Id }
 export type FolderApp = "fileManager" | "terminal" | "editor"
+export type Group = { id: Id; name: string; key: Key; members: GroupMember[]; openUrlAfterStart?: string | null }
+export type GroupMember = { projectId: Id; serviceId: Id; checkoutPath?: string | null; expectedBranch?: string | null; 
+/**
+ * Service IDs (from any Project in this Group) that must start first.
+ */
+dependsOn?: Id[]; 
+/**
+ * Optional environment variable overrides for this member in this Group
+ * (used in Stage 5 to point host apps at secondary remote ports).
+ */
+envOverrides?: Partial<{ [key in string]: string }> }
 /**
  * The identity of a Project, Service, Profile or Run.
  * 

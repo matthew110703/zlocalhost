@@ -19,6 +19,7 @@ pub mod external;
 mod ffi;
 mod fold;
 mod fuzzy;
+pub mod groups;
 mod id;
 mod key;
 mod library;
@@ -44,6 +45,7 @@ mod storage;
 mod targets;
 mod validate;
 pub mod workspace_roots;
+pub mod worktrees;
 mod yaml;
 
 pub use agents::{
@@ -62,6 +64,7 @@ pub use external::{
     ExternalService, ExternalServiceKind, list_docker_containers, list_system_services, listener_to_new_service,
 };
 pub use fuzzy::FuzzyMatch;
+pub use groups::{Group, GroupMember, GroupStore};
 pub use id::Id;
 pub use key::Key;
 pub use library::{KeyClash, ProfileChanges, ProjectChanges, ProjectLibrary, ProjectLibraryEvent, ServiceChanges};
@@ -92,6 +95,7 @@ pub use storage::UnreadableProjectFile;
 pub use targets::{Connecting, FoundOrphans, Launcher, Link, Targets};
 pub use validate::existing_project_folder;
 pub use workspace_roots::{DiscoveredRepository, WorkspaceRoots, WorkspaceRootsConfig};
+pub use worktrees::{CheckoutInfo, create_worktree, list_worktrees, reclaimable_dir_bytes, remove_worktree};
 
 /// How serde writes a `SystemTime`, for the TypeScript types: specta's own
 /// description of it doesn't match.
