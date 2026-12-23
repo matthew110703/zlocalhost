@@ -17,6 +17,50 @@ pub struct ProcessUsage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct WindowsDiagnostics {
+    pub long_paths_enabled: bool,
+    pub git_long_paths_enabled: bool,
+    pub guidance: Option<String>,
+}
+
+/// Checks Windows long-path support (`LongPathsEnabled` registry key and Git
+/// `core.longpaths`). Always returns enabled on non-Windows platforms.
+pub fn check_windows_environment() -> WindowsDiagnostics {
+    #[cfg(not(windows))]
+    {
+        WindowsDiagnostics { long_paths_enabled: true, git_long_paths_enabled: true, guidance: None }
+    }
+    #[cfg(windows)]
+    {
+        let os_ok = Command::new("reg")
+            .args(["query", r"HKLM\SYSTEM\CurrentControlSet\Control\FileSystem", "/v", "LongPathsEnabled"])
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .ok()
+            .is_some_and(|o| String::from_utf8_lossy(&o.stdout).contains("0x1"));
+        let git_ok = Command::new("git")
+            .args(["config", "--get", "core.longpaths"])
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .ok()
+            .is_some_and(|o| String::from_utf8_lossy(&o.stdout).trim().eq_ignore_ascii_case("true"));
+        let guidance = if os_ok && git_ok {
+            None
+        } else {
+            Some(
+                "Enable Windows LongPathsEnabled and run `git config --global core.longpaths true` to avoid 260-character path errors in worktrees."
+                    .into(),
+            )
+        };
+        WindowsDiagnostics { long_paths_enabled: os_ok, git_long_paths_enabled: git_ok, guidance }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct SystemSnapshot {
     pub disk_free_gb: u64,
     pub disk_total_gb: u64,

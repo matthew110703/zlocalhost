@@ -166,6 +166,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             rules_scripts_system::save_script,
             rules_scripts_system::remove_script,
             rules_scripts_system::system_snapshot,
+            rules_scripts_system::windows_diagnostics,
             rules_scripts_system::quit_keeping_services,
             dialogs::choose_folder,
             dialogs::choose_working_directory,

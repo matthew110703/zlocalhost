@@ -101,11 +101,13 @@ pub use service_manager::{
     PortChange, PortChangeReason, Run, ServiceEvent, ServiceManager, ServiceManagerOptions, ServiceState, ServiceStatus,
 };
 pub use storage::UnreadableProjectFile;
-pub use system::{ProcessUsage, SystemSnapshot, sample_system};
+pub use system::{ProcessUsage, SystemSnapshot, WindowsDiagnostics, check_windows_environment, sample_system};
 pub use targets::{Connecting, FoundOrphans, Launcher, Link, Targets};
 pub use validate::existing_project_folder;
 pub use workspace_roots::{DiscoveredRepository, WorkspaceRoots, WorkspaceRootsConfig};
-pub use worktrees::{CheckoutInfo, create_worktree, list_worktrees, reclaimable_dir_bytes, remove_worktree};
+pub use worktrees::{
+    CheckoutInfo, create_worktree, list_worktrees, reclaimable_dir_bytes, remove_worktree, secondary_checkout_service,
+};
 
 /// How serde writes a `SystemTime`, for the TypeScript types: specta's own
 /// description of it doesn't match.

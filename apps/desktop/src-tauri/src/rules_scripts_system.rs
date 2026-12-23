@@ -2,7 +2,10 @@
 //! Scripts, on-demand System snapshot, and quitting while keeping Services
 //! running in the shared core.
 
-use localhost_core::{Id, RulesStore, Script, ScriptStore, ServiceRules, SystemSnapshot, sample_system};
+use localhost_core::{
+    Id, RulesStore, Script, ScriptStore, ServiceRules, SystemSnapshot, WindowsDiagnostics, check_windows_environment,
+    sample_system,
+};
 use tauri::AppHandle;
 
 use crate::bridge::CommandResult;
@@ -43,6 +46,12 @@ pub async fn system_snapshot(disk_warning_threshold_percent: u8) -> SystemSnapsh
     tauri::async_runtime::spawn_blocking(move || sample_system(disk_warning_threshold_percent))
         .await
         .expect("sample system")
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn windows_diagnostics() -> WindowsDiagnostics {
+    tauri::async_runtime::spawn_blocking(check_windows_environment).await.expect("windows diagnostics")
 }
 
 /// Quits the desktop UI shell without stopping active Services in the shared

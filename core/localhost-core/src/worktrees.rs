@@ -9,8 +9,8 @@ use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
 
-use crate::LocalhostError;
 use crate::paths::standardize;
+use crate::{Key, LocalhostError, NewService, Service};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -252,6 +252,32 @@ fn is_unshared_file(path: &Path, _meta: &fs::Metadata) -> bool {
     info.nNumberOfLinks <= 1
 }
 
+/// Creates a distinct `NewService` for running a second checkout of `base`
+/// side by side (e.g. `quantum @ my-branch`) on `alt_port`, preserving the
+/// core's one-active-Run-per-Service invariant. When `port_flag` is provided
+/// (e.g. `Some("--port")`), it is appended explicitly so bundlers with fixed
+/// config ports bind to `alt_port`.
+pub fn secondary_checkout_service(
+    base: &Service,
+    branch: &str,
+    checkout_dir: &str,
+    alt_port: u16,
+    port_flag: Option<&str>,
+) -> NewService {
+    let name = format!("{} @ {branch}", base.name);
+    let key = Key::suggested_from(&format!("{}-{branch}", base.key))
+        .unwrap_or_else(|| Key::new("service-copy").expect("valid key"));
+    let mut command_line = base.command_line.clone();
+    if let Some(flag) = port_flag {
+        command_line.push_str(&format!(" {flag} {alt_port}"));
+    }
+    let mut svc = NewService::new(name, key, command_line);
+    svc.working_directory = checkout_dir.to_string();
+    svc.port = Some(i64::from(alt_port));
+    svc.port_can_change = false;
+    svc
+}
+
 #[cfg(test)]
 mod tests {
     use tempfile::tempdir;
@@ -270,5 +296,15 @@ mod tests {
         let a = dir.path().join("unique.bin");
         fs::write(&a, vec![0u8; 4096]).unwrap();
         assert_eq!(reclaimable_dir_bytes(dir.path()), 4096);
+    }
+
+    #[test]
+    fn builds_secondary_checkout_service_with_port_override() {
+        let proj = crate::Project::with_services("quantum", &[("quantum", Some(9085))]);
+        let copy = secondary_checkout_service(&proj.services[0], "my-branch", "/code/quantum-wt", 9185, Some("--port"));
+        assert_eq!(copy.name, "quantum @ my-branch");
+        assert_eq!(copy.port, Some(9185));
+        assert!(copy.command_line.ends_with("--port 9185"));
+        assert!(!copy.port_can_change);
     }
 }

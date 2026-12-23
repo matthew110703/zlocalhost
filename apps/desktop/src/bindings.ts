@@ -556,6 +556,9 @@ async removeScript(id: Id) : Promise<Result<Script[], CommandError>> {
 async systemSnapshot(diskWarningThresholdPercent: number) : Promise<SystemSnapshot> {
     return await TAURI_INVOKE("system_snapshot", { diskWarningThresholdPercent });
 },
+async windowsDiagnostics() : Promise<WindowsDiagnostics> {
+    return await TAURI_INVOKE("windows_diagnostics");
+},
 /**
  * Quits the desktop UI shell without stopping active Services in the shared
  * background core (on Windows, Job Objects remain owned by the shared core).
@@ -2213,6 +2216,7 @@ export type Variables = { values: Partial<{ [key in string]: string }>;
  * Sorted.
  */
 secretNames: string[] }
+export type WindowsDiagnostics = { longPathsEnabled: boolean; gitLongPathsEnabled: boolean; guidance: string | null }
 export type WorkspaceRootsConfig = { roots: string[]; dismissed: string[] }
 
 /** tauri-specta globals **/
