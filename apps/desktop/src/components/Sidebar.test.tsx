@@ -20,17 +20,25 @@ describe("Sidebar", () => {
     const rows = screen.getAllByRole("option");
     expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
       "Ports",
+      "Scripts",
+      "System",
       "Shop, 1 of 2 running, 1 failed",
       "Blog, No services",
     ]);
-    expect(rows[1].getAttribute("aria-selected")).toBe("true");
+    expect(rows[3].getAttribute("aria-selected")).toBe("true");
     // Focus stays on the list; Orca follows the selected row.
-    expect(screen.getByRole("listbox").getAttribute("aria-activedescendant")).toBe(rows[1].id);
+    expect(screen.getByRole("listbox").getAttribute("aria-activedescendant")).toBe(rows[3].id);
 
-    fireEvent.click(rows[2]);
+    fireEvent.click(rows[4]);
     expect(onSelect).toHaveBeenCalledWith({ kind: "project", projectId: blog.id });
     fireEvent.click(rows[0]);
     expect(onSelect).toHaveBeenCalledWith({ kind: "ports" });
+    fireEvent.click(rows[1]);
+    expect(onSelect).toHaveBeenCalledWith({ kind: "scripts" });
+    fireEvent.click(rows[2]);
+    expect(onSelect).toHaveBeenCalledWith({ kind: "system" });
+    fireEvent.click(screen.getByRole("button", { name: "Agent Access: Off" }));
+    expect(onSelect).toHaveBeenCalledWith({ kind: "agents" });
   });
 
   it("filters projects by name or Key, and opens the first match with Return", () => {
@@ -45,6 +53,8 @@ describe("Sidebar", () => {
     fireEvent.change(search, { target: { value: "shop" } });
     expect(screen.getAllByRole("option").map((row) => row.getAttribute("aria-label"))).toEqual([
       "Ports",
+      "Scripts",
+      "System",
       "Acme Shop, No services",
     ]);
     fireEvent.keyDown(search, { key: "Enter" });
@@ -73,8 +83,13 @@ describe("Sidebar", () => {
     render(<Sidebar view={empty} machines={[devbox, lab]} selection={null} onSelect={onSelect} />);
 
     const rows = screen.getAllByRole("option");
-    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(["Ports", "Shop, 1 of 1 running"]);
-    fireEvent.click(rows[1]);
+    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+      "Ports",
+      "Scripts",
+      "System",
+      "Shop, 1 of 1 running",
+    ]);
+    fireEvent.click(rows[3]);
     expect(onSelect).toHaveBeenCalledWith({ kind: "machineProject", machineId: devbox.machine.id, projectId: shop.id });
     expect(screen.getByText(/lab’s host key isn’t trusted yet/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reconnect lab" })).toBeTruthy();

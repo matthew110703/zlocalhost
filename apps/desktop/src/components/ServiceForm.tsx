@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   commands,
+  type CrashPolicy,
   type Project,
   type Service,
+  type ServiceDraft,
   type ServiceRelations,
+  type ServiceRules,
+  type UnresponsivePolicy,
 } from "../bindings";
 import { editorCommands, type MachineRef } from "../editing";
 import {
@@ -39,6 +43,8 @@ type Props = {
   project: Project;
   /** The Service to edit; a new one when absent. */
   editing?: Service;
+  /** Optional pre-filled draft (e.g. from "Save as Service…" in Ports). */
+  draft?: ServiceDraft;
   /** The Machine whose Project it is, when it isn't this computer's. */
   machine?: MachineRef;
   onAdded?: (service: Service) => void;
@@ -52,12 +58,12 @@ type Props = {
  * A new Service takes the virtual environment the core finds for its
  * command until the user edits that field; an existing one only offers it.
  */
-export function ServiceForm({ project, editing, machine, onAdded }: Props) {
+export function ServiceForm({ project, editing, draft, machine, onAdded }: Props) {
   const editor = editorCommands(machine ?? null);
-  const [name, setName] = useState(editing?.name ?? "");
+  const [name, setName] = useState(editing?.name ?? draft?.name ?? "");
   const key = useFollowingKey(
-    editing?.key ?? "",
-    editing !== undefined,
+    editing?.key ?? draft?.key ?? "",
+    editing !== undefined || draft !== undefined,
     async (name) => {
       const result = await editor.suggestedServiceKey(
         project.id,
@@ -70,7 +76,7 @@ export function ServiceForm({ project, editing, machine, onAdded }: Props) {
   const [workingDirectory, setWorkingDirectory] = useState(
     editing?.workingDirectory ?? ".",
   );
-  const [commandLine, setCommandLine] = useState(editing?.commandLine ?? "");
+  const [commandLine, setCommandLine] = useState(editing?.commandLine ?? draft?.commandLine ?? "");
   const [runBefore, setRunBefore] = useState(editing?.runBefore ?? "");
   const [pythonEnvironment, setPythonEnvironment] = useState(
     editing?.pythonEnvironment ?? "",
@@ -82,7 +88,7 @@ export function ServiceForm({ project, editing, machine, onAdded }: Props) {
     null,
   );
   const [port, setPort] = useState(
-    editing?.port != null ? String(editing.port) : "",
+    editing?.port != null ? String(editing.port) : draft?.port != null ? String(draft.port) : "",
   );
   const [url, setUrl] = useState(editing?.url ?? "");
   const [portCanChange, setPortCanChange] = useState(
@@ -102,11 +108,19 @@ export function ServiceForm({ project, editing, machine, onAdded }: Props) {
     dependents: [],
   });
   const [usesPort, setUsesPort] = useState(true);
+  const [rules, setRules] = useState<ServiceRules>({
+    onCrash: "notify",
+    restartLimit: 3,
+    backoffSecs: [1, 3, 10],
+    onUnresponsive: "notify",
+    healthCheck: { kind: "portOpen" },
+  });
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!editing) return;
+    void commands.serviceRules?.(editing.id).then((loaded) => setRules(loaded)).catch(() => {});
     void editor.serviceRelations(editing.id).then((result) => {
       if (result.status === "ok") setRelations(result.data);
     });
@@ -216,13 +230,21 @@ export function ServiceForm({ project, editing, machine, onAdded }: Props) {
     };
     if (editing) {
       const result = await editor.editService(editing.id, service);
+      if (result.status === "error") {
+        setIsSaving(false);
+        return setError(result.error.message);
+      }
+      if (!machine) await commands.saveServiceRules?.(editing.id, rules).catch(() => {});
       setIsSaving(false);
-      if (result.status === "error") return setError(result.error.message);
       closeSheet();
     } else {
       const result = await editor.addService(project.id, service);
+      if (result.status === "error") {
+        setIsSaving(false);
+        return setError(result.error.message);
+      }
+      if (!machine) await commands.saveServiceRules?.(result.data.id, rules).catch(() => {});
       setIsSaving(false);
-      if (result.status === "error") return setError(result.error.message);
       closeSheet();
       onAdded?.(result.data);
     }
@@ -408,6 +430,55 @@ export function ServiceForm({ project, editing, machine, onAdded }: Props) {
         isOn={isManual}
         onChange={setIsManual}
       />
+      {!machine && (
+        <FieldGroup>
+          <p className="secondary" style={{ margin: 0, fontSize: 11, fontWeight: 600 }}>
+            Crash & Health Rules
+          </p>
+          <FieldRow>
+            <Field title="On crash">
+              {(id) => (
+                <select
+                  id={id}
+                  value={rules.onCrash}
+                  onChange={(e) => setRules({ ...rules, onCrash: e.target.value as CrashPolicy })}
+                >
+                  <option value="notify">Notify</option>
+                  <option value="restartThenNotify">Restart then notify</option>
+                  <option value="nothing">Nothing</option>
+                </select>
+              )}
+            </Field>
+            <Field title="On unresponsive">
+              {(id) => (
+                <select
+                  id={id}
+                  value={rules.onUnresponsive}
+                  onChange={(e) => setRules({ ...rules, onUnresponsive: e.target.value as UnresponsivePolicy })}
+                >
+                  <option value="notify">Notify</option>
+                  <option value="restart">Restart</option>
+                  <option value="nothing">Nothing</option>
+                </select>
+              )}
+            </Field>
+            {rules.onCrash === "restartThenNotify" && (
+              <Field title="Max retries" width={90}>
+                {(id) => (
+                  <input
+                    id={id}
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={rules.restartLimit}
+                    onChange={(e) => setRules({ ...rules, restartLimit: Math.max(1, Number(e.target.value) || 1) })}
+                  />
+                )}
+              </Field>
+            )}
+          </FieldRow>
+        </FieldGroup>
+      )}
     </FormSheet>
   );
 }

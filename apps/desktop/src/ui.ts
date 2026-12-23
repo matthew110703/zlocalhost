@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { BlockedStart, Id, ImportPreview, ListenerDetails } from "./bindings";
+import type { BlockedStart, Id, ImportPreview, ListenerDetails, ServiceDraft } from "./bindings";
 import type { MachineRef } from "./editing";
 
 /** A question or report over the main window. They are asked one at a time, in order. */
@@ -34,7 +34,7 @@ export type SettingsSection = "general" | "appearance" | "ports" | "machines" | 
 export type Sheet =
   | { kind: "addProject"; machine?: MachineRef }
   | { kind: "editProject"; projectId: Id; machine?: MachineRef }
-  | { kind: "addService"; projectId: Id; machine?: MachineRef }
+  | { kind: "addService"; projectId: Id; machine?: MachineRef; draft?: ServiceDraft }
   | { kind: "editService"; serviceId: Id; machine?: MachineRef }
   | { kind: "detectServices"; projectId: Id; machine?: MachineRef }
   | { kind: "environment"; projectId: Id; machine?: MachineRef }
@@ -43,7 +43,17 @@ export type Sheet =
   /** Connect your agents: Claude Code, Cursor and Codex, and the command in terminals. */
   | { kind: "connectAgents" }
   /** The first launch's welcome, ending in Add Project…; also Help › Show Welcome…. */
-  | { kind: "welcome" };
+  | { kind: "welcome" }
+  /** Create or edit a cross-project Group. */
+  | { kind: "groupForm"; groupId?: Id }
+  /** Review Git repositories discovered under watched workspace folders. */
+  | { kind: "discoverRepos" }
+  /** Create a ready-to-run Git worktree for a Project. */
+  | { kind: "createWorktree"; projectId: Id }
+  /** Create a secondary Service copy for running two checkouts side by side. */
+  | { kind: "sideBySideCopy"; projectId: Id; checkoutPath: string; branch: string }
+  /** Create or edit a saved one-off Script. */
+  | { kind: "scriptForm"; scriptId?: Id };
 
 /** The UI's own state, outside the core. */
 export type UiState = {

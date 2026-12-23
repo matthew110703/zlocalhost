@@ -177,3 +177,52 @@
 .running {
   font-size: 11px;
 }
+
+.agentPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.agentPill:hover {
+  background: var(--fill-strong);
+  color: var(--text);
+}
+
+.agentPillOn {
+  background: color-mix(in srgb, var(--state-running) 14%, transparent);
+  color: var(--state-running);
+}
+
+.agentDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.approvalNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 10px 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--state-transitioning) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--state-transitioning) 32%, transparent);
+  font-size: 11.5px;
+}
+
+.groupCount {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}

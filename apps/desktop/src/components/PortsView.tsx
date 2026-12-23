@@ -1,12 +1,12 @@
 import { type CSSProperties, Fragment, useEffect, useId, useState } from "react";
 import { requestStopListener } from "../actions";
-import { commands, type ExecutionTarget, type ListenerDetails } from "../bindings";
+import { commands, type ExecutionTarget, type ExternalService, type ListenerDetails } from "../bindings";
 import { type CoreView, findService } from "../core";
 import { SHORTCUTS, shortcutLabel } from "../keyboard";
 import { listenerKey, listenerSubtitle, portsText } from "../listeners";
 import { spoken } from "../status";
 import { distroOf, isNativeWindows, targetId } from "../targets";
-import { useUi } from "../ui";
+import { showSheet, useUi } from "../ui";
 import { EmptyState, KeyTip } from "./EmptyState";
 import { ChevronIcon, NetworkIcon } from "./Icons";
 import { serviceColor } from "./ServicesColumn";
@@ -45,6 +45,8 @@ function grouped(all: ListenerDetails[]): Group[] {
  */
 export function PortsView({ view }: { view: CoreView }) {
   const [listeners, setListeners] = useState<ListenerDetails[] | null>(null);
+  const [externals, setExternals] = useState<ExternalService[]>([]);
+  const [showExternals, setShowExternals] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   /** The groups whose apps and system services are unfolded, by target. */
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
@@ -66,6 +68,10 @@ export function PortsView({ view }: { view: CoreView }) {
       clearTimeout(timer);
     };
   }, [stoppingListeners]);
+
+  useEffect(() => {
+    void commands.externalServices?.().then((items) => setExternals(items)).catch(() => {});
+  }, []);
 
   const all = listeners ?? [];
   const groups = grouped(all);
@@ -145,11 +151,53 @@ export function PortsView({ view }: { view: CoreView }) {
                 </Fragment>
               );
             })}
+            {externals.length > 0 && (
+              <li role="presentation">
+                <button
+                  className={styles.disclosure}
+                  aria-expanded={showExternals}
+                  onClick={() => setShowExternals((open) => !open)}
+                >
+                  <ChevronIcon className={showExternals ? styles.open : undefined} size={11} />
+                  <span>Docker & System ({externals.length})</span>
+                </button>
+                {showExternals && (
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                    {externals.map((ext) => (
+                      <li key={ext.id} className={styles.row} role="presentation">
+                        <span className={styles.ports}>
+                          {ext.ports.length > 0 ? (
+                            ext.ports.map((port) => (
+                              <span key={port} className="mono secondary">
+                                :{port}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="mono secondary">—</span>
+                          )}
+                        </span>
+                        <span className={styles.what}>
+                          <span className={styles.title}>
+                            <span className={styles.name}>{ext.name}</span>
+                            <span className="secondary">{ext.state}</span>
+                          </span>
+                          <span className={`${styles.subtitle} mono secondary`}>{ext.detail}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )}
           </ul>
         )}
       </section>
       {selected ? (
-        <ListenerDetail details={selected} isStopping={stoppingListeners.has(listenerKey(selected))} />
+        <ListenerDetail
+          details={selected}
+          view={view}
+          isStopping={stoppingListeners.has(listenerKey(selected))}
+        />
       ) : (
         <section className={styles.detail} aria-label="Listener" data-column="detail">
           <EmptyState
@@ -242,9 +290,26 @@ function StopButton({ details, isStopping }: { details: ListenerDetails; isStopp
   );
 }
 
-function ListenerDetail({ details, isStopping }: { details: ListenerDetails; isStopping: boolean }) {
+function ListenerDetail({
+  details,
+  view,
+  isStopping,
+}: {
+  details: ListenerDetails;
+  view: CoreView;
+  isStopping: boolean;
+}) {
   const { listener, owner } = details;
   const isWindows = isNativeWindows(details.target);
+  const saveAsService = async () => {
+    const draft = await commands.listenerServiceDraft(listener);
+    const targetProject = view.projects[0];
+    if (targetProject) {
+      showSheet({ kind: "addService", projectId: targetProject.id, draft });
+    } else {
+      showSheet({ kind: "addProject" });
+    }
+  };
   const fields: [string, string | null, boolean][] = [
     ["Ports", listener.ports.join(", "), true],
     ["Command", listener.command, true],
@@ -278,6 +343,11 @@ function ListenerDetail({ details, isStopping }: { details: ListenerDetails; isS
       )}
       <div className={`${styles.form} ${styles.detailActions}`}>
         <StopButton details={details} isStopping={isStopping} />
+        {listener.owner.kind === "unmanaged" && (
+          <button className="button compact" onClick={() => void saveAsService()}>
+            Save as Service…
+          </button>
+        )}
       </div>
     </section>
   );

@@ -1,17 +1,19 @@
 import { useId, useState } from "react";
 import { report, startAll, stopAll } from "../actions";
-import { commands, type Project } from "../bindings";
+import { useAgentControl } from "../agentControl";
+import { commands, type Group, type Project } from "../bindings";
 import { type CoreView, serviceState } from "../core";
-import type { SidebarSelection } from "../selection";
 import { machineRef } from "../editing";
 import { importProject } from "../editors";
+import { removeGroup, startGroup, stopGroup, useGroups } from "../groups";
 import { SHORTCUTS, shortcutLabel } from "../keyboard";
 import type { ShownMachine } from "../machines";
-import { isActive, isStoppable, projectServicesSummary } from "../status";
 import { showChecklistAgain } from "../onboarding";
+import type { SidebarSelection } from "../selection";
+import { isActive, isStoppable, projectServicesSummary } from "../status";
 import { showAlert, showSheet } from "../ui";
 import { GetStarted } from "./GetStarted";
-import { ClearIcon, GearIcon, GlobeIcon, HelpIcon, PlusIcon, SearchIcon } from "./Icons";
+import { ClearIcon, GaugeIcon, GearIcon, GlobeIcon, HelpIcon, LayersIcon, PlusIcon, SearchIcon, TerminalIcon } from "./Icons";
 import { Menu, type MenuItem, useContextMenu } from "./Menu";
 import { machinePlace, projectMenuItems } from "./ServicesColumn";
 import { ShortcutBadge } from "./ShortcutBadge";
@@ -33,9 +35,15 @@ type Props = {
  */
 export function Sidebar({ view, machines = [], selection, onSelect }: Props) {
   const [search, setSearch] = useState("");
+  const { groups } = useGroups();
+  const agentControl = useAgentControl();
+  const pendingApprovals = agentControl.requests.filter((r) => r.status === "pending").length;
   const query = search.trim().toLowerCase();
   const matching = (projects: Project[]) =>
     query ? projects.filter((p) => p.name.toLowerCase().includes(query) || p.key.includes(query)) : projects;
+  const matchingGroups = query
+    ? groups.filter((g) => g.name.toLowerCase().includes(query) || g.key.includes(query))
+    : groups;
   const projects = matching(view.projects);
   const running = [...view.statuses.values()].filter((status) => isActive(status.state)).length;
   // Orca follows the selected row, as focus stays on the list.
@@ -45,11 +53,17 @@ export function Sidebar({ view, machines = [], selection, onSelect }: Props) {
   const selectedKey =
     selection?.kind === "ports"
       ? "ports"
-      : selection?.kind === "project" && projects.some((project) => project.id === selection.projectId)
-        ? selection.projectId
-        : selection?.kind === "machineProject"
-          ? machineKey(selection.machineId, selection.projectId)
-          : null;
+      : selection?.kind === "scripts"
+        ? "scripts"
+        : selection?.kind === "system"
+          ? "system"
+          : selection?.kind === "group" && matchingGroups.some((g) => g.id === selection.groupId)
+            ? `group:${selection.groupId}`
+            : selection?.kind === "project" && projects.some((project) => project.id === selection.projectId)
+              ? selection.projectId
+              : selection?.kind === "machineProject"
+                ? machineKey(selection.machineId, selection.projectId)
+                : null;
 
   return (
     <nav className={styles.sidebar} aria-label="Sidebar" data-column="sidebar">
@@ -84,6 +98,9 @@ export function Sidebar({ view, machines = [], selection, onSelect }: Props) {
             button={{ className: "iconButton", content: <PlusIcon size={14} /> }}
             items={[
               { label: "New Project…", onSelect: () => showSheet({ kind: "addProject" }) },
+              { label: "New Group…", onSelect: () => showSheet({ kind: "groupForm" }) },
+              "separator",
+              { label: "Discover from Watched Folders…", onSelect: () => showSheet({ kind: "discoverRepos" }) },
               { label: "Import Project…", onSelect: () => void importProject() },
             ]}
           />
@@ -107,6 +124,59 @@ export function Sidebar({ view, machines = [], selection, onSelect }: Props) {
           <GlobeIcon className={styles.portsIcon} size={14} />
           <span className={styles.name}>Ports</span>
         </li>
+        <li
+          id={optionId("scripts")}
+          className={`${styles.row} selectable`}
+          role="option"
+          aria-selected={selection?.kind === "scripts"}
+          aria-label="Scripts"
+          onClick={() => onSelect({ kind: "scripts" })}
+        >
+          <TerminalIcon className={styles.portsIcon} size={14} />
+          <span className={styles.name}>Scripts</span>
+        </li>
+        <li
+          id={optionId("system")}
+          className={`${styles.row} selectable`}
+          role="option"
+          aria-selected={selection?.kind === "system"}
+          aria-label="System"
+          onClick={() => onSelect({ kind: "system" })}
+        >
+          <GaugeIcon className={styles.portsIcon} size={14} />
+          <span className={styles.name}>System</span>
+        </li>
+        <li className={`${styles.heading} ${styles.machineHeading}`} role="presentation">
+          <span className={styles.machineName}>Groups</span>
+          <button
+            className={`iconButton ${styles.machineAdd}`}
+            aria-label="New Group"
+            title="New Group…"
+            onClick={() => showSheet({ kind: "groupForm" })}
+          >
+            <PlusIcon size={12} />
+          </button>
+        </li>
+        {matchingGroups.map((group) => (
+          <GroupRow
+            key={group.id}
+            group={group}
+            view={view}
+            id={optionId(`group:${group.id}`)}
+            isSelected={selection?.kind === "group" && selection.groupId === group.id}
+            onSelect={() => onSelect({ kind: "group", groupId: group.id })}
+          />
+        ))}
+        {matchingGroups.length === 0 && !query && (
+          <li className={`${styles.note} secondary`} role="presentation">
+            <button
+              className="button compact"
+              onClick={() => showSheet({ kind: "groupForm" })}
+            >
+              + Create Group…
+            </button>
+          </li>
+        )}
         <li className={styles.heading} role="presentation">
           Projects
         </li>
@@ -158,6 +228,16 @@ export function Sidebar({ view, machines = [], selection, onSelect }: Props) {
         selectedProjectId={selection?.kind === "project" ? selection.projectId : null}
         onSelectProject={(projectId) => onSelect({ kind: "project", projectId })}
       />
+      {pendingApprovals > 0 && (
+        <div className={styles.approvalNotice} role="status">
+          <span>
+            {pendingApprovals} agent {pendingApprovals === 1 ? "request" : "requests"} waiting
+          </span>
+          <button className="button compact accent" onClick={() => onSelect({ kind: "agents" })}>
+            Review
+          </button>
+        </div>
+      )}
       <footer className={styles.footer}>
         <div className={styles.footerButtons}>
           <button
@@ -176,7 +256,16 @@ export function Sidebar({ view, machines = [], selection, onSelect }: Props) {
             isAbove
           />
         </div>
-        {running > 0 && <span className={`${styles.running} mono secondary`}>{running} running</span>}
+        <button
+          className={`${styles.agentPill} ${agentControl.enabled ? styles.agentPillOn : ""}`}
+          aria-label={`Agent Access: ${agentControl.enabled ? "On" : "Off"}`}
+          title="Agent Access switch, approvals, and audit history"
+          onClick={() => onSelect({ kind: "agents" })}
+        >
+          <span className={styles.agentDot} aria-hidden="true" />
+          <span>{agentControl.enabled ? "Agents: On" : "Agents: Off"}</span>
+        </button>
+        {running > 0 && <span className={`${styles.running} mono secondary`}>{running}</span>}
       </footer>
     </nav>
   );
@@ -193,6 +282,50 @@ export function helpMenuItems(): MenuItem[] {
     { label: "Show Welcome…", onSelect: () => showSheet({ kind: "welcome" }) },
     { label: "Show Get Started Checklist", onSelect: showChecklistAgain },
   ];
+}
+
+function GroupRow({
+  group,
+  view,
+  id,
+  isSelected,
+  onSelect,
+}: {
+  group: Group;
+  view: CoreView;
+  id: string;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  const total = group.members.length;
+  const activeCount = group.members.filter((m) => isActive(serviceState(view, m.serviceId))).length;
+  const context = useContextMenu(`${group.name} actions`, () => [
+    { label: "Start Group", onSelect: () => void startGroup(group.id) },
+    { label: "Stop Group", onSelect: () => void stopGroup(group.id) },
+    "separator",
+    { label: "Edit Group…", onSelect: () => showSheet({ kind: "groupForm", groupId: group.id }) },
+    { label: "Remove Group", destructive: true, onSelect: () => void removeGroup(group.id) },
+  ]);
+  return (
+    <li
+      id={id}
+      className={`${styles.row} selectable`}
+      role="option"
+      aria-selected={isSelected}
+      aria-label={`Group ${group.name}, ${activeCount} of ${total} running`}
+      onClick={onSelect}
+      onContextMenu={context.onContextMenu}
+    >
+      <LayersIcon className={styles.portsIcon} size={14} />
+      <span className={styles.name}>{group.name}</span>
+      {total > 0 && (
+        <span className={`${styles.groupCount} mono`}>
+          {activeCount}/{total}
+        </span>
+      )}
+      {context.menu}
+    </li>
+  );
 }
 
 type ProjectRowProps = {

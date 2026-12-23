@@ -54,15 +54,20 @@ type Props = {
   selection: ServiceSelection;
   onSelect: (selection: ServiceSelection) => void;
   place?: Place;
+  /** Optional segmented header (e.g. Services | Checkouts) at the top of the column. */
+  headerSlot?: React.ReactNode;
 };
 
 /** The selected Project's Services with their state and actions, the combined stream on top. */
-export function ServicesColumn({ project, view, selection, onSelect, place = thisComputer }: Props) {
+export function ServicesColumn({ project, view, selection, onSelect, place = thisComputer, headerSlot }: Props) {
   const machine = place.machine;
   const problem = editProblem(place);
   if (project.services.length === 0) {
     return (
       <section className={styles.column} aria-label={`${project.name} services`} data-column="list">
+        {headerSlot && (
+          <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--separator)" }}>{headerSlot}</div>
+        )}
         <EmptyState
           icon={<TerminalIcon size={40} />}
           title="No Services"
@@ -100,6 +105,9 @@ export function ServicesColumn({ project, view, selection, onSelect, place = thi
         : null;
   return (
     <section className={styles.column} aria-label={`${project.name} services`} data-column="list">
+      {headerSlot && (
+        <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--separator)" }}>{headerSlot}</div>
+      )}
       <ul
         className={styles.list}
         role="listbox"

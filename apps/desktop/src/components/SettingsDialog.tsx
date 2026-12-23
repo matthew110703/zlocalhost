@@ -1,7 +1,8 @@
-import { type ReactNode, useId, useRef, useState } from "react";
-import { type Appearance } from "../bindings";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type Appearance, commands, type WorkspaceRootsConfig } from "../bindings";
+import { tildePath } from "../paths";
 import { saveSettings, useSettings } from "../settings";
-import { type SettingsSection } from "../ui";
+import { type SettingsSection, showSheet } from "../ui";
 import { CONNECT_AGENTS_SUBTITLE, CONNECT_AGENTS_TITLE, ConnectAgents } from "./ConnectAgents";
 import { Dialog, useModal } from "./Dialog";
 import { CircleHalfIcon, DesktopIcon, GearIcon, GlobeIcon, LinkIcon } from "./Icons";
@@ -130,6 +131,52 @@ function GeneralSettings() {
           onKeyDown={(event) => event.key === "Enter" && save()}
         />
       </SettingsRow>
+      <WatchedFoldersSection />
+    </>
+  );
+}
+
+function WatchedFoldersSection() {
+  const [config, setConfig] = useState<WorkspaceRootsConfig>({ roots: [], dismissed: [] });
+
+  useEffect(() => {
+    void commands.workspaceRoots().then(setConfig).catch(() => {});
+  }, []);
+
+  const addFolder = async () => {
+    const picked = await commands.chooseFolder({ kind: "thisMachine" }, null);
+    if (!picked) return;
+    const res = await commands.addWorkspaceRoot(picked.path);
+    if (res.status === "ok") setConfig(res.data);
+  };
+
+  const removeFolder = async (root: string) => {
+    const res = await commands.removeWorkspaceRoot(root);
+    if (res.status === "ok") setConfig(res.data);
+  };
+
+  return (
+    <>
+      <SettingsRow
+        title="Watched folders"
+        detail="Root folders scanned for Git repositories, worktrees, and services."
+      >
+        <div style={{ display: "flex", gap: 6 }}>
+          <button className="button" onClick={() => void addFolder()}>
+            Add Folder…
+          </button>
+          <button className="button accent" onClick={() => showSheet({ kind: "discoverRepos" })}>
+            Scan Now
+          </button>
+        </div>
+      </SettingsRow>
+      {config.roots.map((root) => (
+        <SettingsRow key={root} title={tildePath(root)}>
+          <button className="button compact" onClick={() => void removeFolder(root)}>
+            Remove
+          </button>
+        </SettingsRow>
+      ))}
     </>
   );
 }

@@ -34,6 +34,16 @@ export const GlobeIcon = (props: Props) => (
   </Icon>
 );
 
+/** Git branch / checkout icon for Worktrees. */
+export const BranchIcon = (props: Props) => (
+  <Icon {...props}>
+    <circle cx="4.5" cy="3.5" r="1.6" />
+    <circle cx="4.5" cy="12.5" r="1.6" />
+    <circle cx="11.5" cy="5.5" r="1.6" />
+    <path d="M4.5 5.1v5.8M11.5 7.1c0 2.5-1.8 3.6-7 3.6" />
+  </Icon>
+);
+
 export const GearIcon = (props: Props) => (
   <Icon {...props} strokeWidth={1.3}>
     <path d={GEAR} />

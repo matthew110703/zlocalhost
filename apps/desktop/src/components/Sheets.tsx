@@ -5,10 +5,14 @@ import type { MachineRef } from "../editing";
 import { useMachines } from "../machines";
 import { closeSheet, type Sheet, useUi } from "../ui";
 import { ConnectAgentsSheet } from "./ConnectAgents";
+import { CreateWorktreeSheet, SideBySideCopySheet } from "./CreateWorktreeSheet";
+import { DiscoverReposSheet } from "./DiscoverReposSheet";
 import { EnvironmentForm } from "./EnvironmentForm";
+import { GroupForm } from "./GroupForm";
 import { ImportProjectForm } from "./ImportProjectForm";
 import { ProjectForm } from "./ProjectForm";
 import { RemoteFolderPicker } from "./RemoteFolderPicker";
+import { ScriptForm } from "./ScriptForm";
 import { ServiceForm } from "./ServiceForm";
 import { DetectServicesForm } from "./SuggestionReview";
 import { Welcome } from "./Welcome";
@@ -66,7 +70,12 @@ function sheetContent(
     case "addService": {
       const target = project(sheet.projectId);
       return target ? (
-        <ServiceForm project={target} machine={machine} onAdded={(added) => onSelectService(target.id, added.id)} />
+        <ServiceForm
+          project={target}
+          draft={sheet.draft}
+          machine={machine}
+          onAdded={(added) => onSelectService(target.id, added.id)}
+        />
       ) : null;
     }
     case "editService": {
@@ -107,5 +116,21 @@ function sheetContent(
       return <ConnectAgentsSheet onClose={closeSheet} />;
     case "welcome":
       return <Welcome />;
+    case "groupForm":
+      return <GroupForm view={view} groupId={sheet.groupId} />;
+    case "discoverRepos":
+      return <DiscoverReposSheet onAdded={(added) => onSelectProject(added.id)} />;
+    case "createWorktree": {
+      const target = project(sheet.projectId);
+      return target ? <CreateWorktreeSheet project={target} /> : null;
+    }
+    case "sideBySideCopy": {
+      const target = project(sheet.projectId);
+      return target ? (
+        <SideBySideCopySheet project={target} checkoutPath={sheet.checkoutPath} branch={sheet.branch} />
+      ) : null;
+    }
+    case "scriptForm":
+      return <ScriptForm scriptId={sheet.scriptId} />;
   }
 }

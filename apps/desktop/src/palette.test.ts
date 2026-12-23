@@ -34,6 +34,8 @@ describe("palette", () => {
       ["Blog", "Ctrl+2"],
       ["Ports", "Ctrl+0"],
       ["New Project…", "Ctrl+N"],
+      ["New Group…", ""],
+      ["Discover Repositories…", ""],
       ["Keyboard Shortcuts", "Ctrl+/"],
       ["Connect Agents…", ""],
     ]);

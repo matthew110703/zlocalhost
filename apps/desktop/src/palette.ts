@@ -17,6 +17,9 @@ import { showAlert, showSheet } from "./ui";
 /** Where the palette's jumps go; the window's selection lives in App. */
 export type Navigator = {
   selectPorts: () => void;
+  selectScripts?: () => void;
+  selectSystem?: () => void;
+  selectAgents?: () => void;
   selectProject: (projectId: Id) => void;
   selectService: (projectId: Id, serviceId: Id) => void;
 };
@@ -86,6 +89,53 @@ export function paletteItems(
     keywords: "add",
     run: () => showSheet({ kind: "addProject" }),
   });
+  items.push({
+    id: "new-group",
+    title: "New Group…",
+    icon: { kind: "symbol", name: "new" },
+    keywords: "group stack multi project start together",
+    run: () => showSheet({ kind: "groupForm" }),
+  });
+  items.push({
+    id: "discover-repos",
+    title: "Discover Repositories…",
+    icon: { kind: "symbol", name: "folder" },
+    keywords: "scan watched roots auto detect git",
+    run: () => showSheet({ kind: "discoverRepos" }),
+  });
+  if (navigator.selectScripts) {
+    const go = navigator.selectScripts;
+    items.push({
+      id: "other:scripts",
+      title: "Scripts",
+      subtitle: "Saved one-off commands",
+      icon: { kind: "symbol", name: "terminal" },
+      keywords: "one-off cleanup commands",
+      run: go,
+    });
+  }
+  if (navigator.selectSystem) {
+    const go = navigator.selectSystem;
+    items.push({
+      id: "other:system",
+      title: "System",
+      subtitle: "Disk usage, heaviest processes, and Windows checks",
+      icon: { kind: "symbol", name: "ports" },
+      keywords: "disk memory cpu long paths",
+      run: go,
+    });
+  }
+  if (navigator.selectAgents) {
+    const go = navigator.selectAgents;
+    items.push({
+      id: "other:agent-access",
+      title: "Agent Access",
+      subtitle: "Master switch, pending approvals, and audit history",
+      icon: { kind: "symbol", name: "agents" },
+      keywords: "mcp switch approve deny history",
+      run: go,
+    });
+  }
   items.push({
     id: "keyboard-shortcuts",
     title: "Keyboard Shortcuts",
