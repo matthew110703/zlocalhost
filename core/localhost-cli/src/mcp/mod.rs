@@ -40,7 +40,7 @@ use crate::signals::Signals;
 
 /// The protocol versions this server speaks, newest first. A client asking
 /// for another gets the newest, and decides whether to go on.
-const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const PROTOCOL_VERSIONS: [&str; 4] = ["2026-07-28", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// What the agent is told once connected, before it reads any tool.
 const INSTRUCTIONS: &str = "\

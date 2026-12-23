@@ -8,6 +8,7 @@
 #[cfg(feature = "ffi")]
 uniffi::setup_scaffolding!("localhost_core");
 
+pub mod agent_control;
 mod agents;
 mod ansi;
 mod dependencies;
@@ -51,6 +52,9 @@ pub mod workspace_roots;
 pub mod worktrees;
 mod yaml;
 
+pub use agent_control::{
+    AgentAccessConfig, AgentControl, AgentHistoryEntry, ChangeRequest, ChangeRequestStatus, redact_secrets,
+};
 pub use agents::{
     AGENT_SKILL, AgentClient, AgentConnection, AgentSetup, AgentStatus, CommandLineState, CommandLineStatus,
     UpdateConfirmation,

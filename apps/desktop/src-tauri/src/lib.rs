@@ -6,6 +6,7 @@
 //! Execution Target: this machine through the shared core, a WSL distro
 //! through its `localhostd` (`targets`).
 
+mod agent_control;
 mod agents;
 mod bridge;
 mod desktop;
@@ -189,6 +190,11 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             agents::command_line_status,
             agents::add_command_to_path,
             agents::remove_command_from_path,
+            agent_control::agent_access_enabled,
+            agent_control::set_agent_access_enabled,
+            agent_control::agent_change_requests,
+            agent_control::resolve_agent_change_request,
+            agent_control::agent_history,
             machines::subscribe_machines,
             machines::add_machine,
             machines::rename_machine,

@@ -734,6 +734,31 @@ async removeCommandFromPath() : Promise<Result<CommandLineStatus, CommandError>>
     else return { status: "error", error: e  as any };
 }
 },
+async agentAccessEnabled() : Promise<boolean> {
+    return await TAURI_INVOKE("agent_access_enabled");
+},
+async setAgentAccessEnabled(enabled: boolean) : Promise<Result<boolean, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_agent_access_enabled", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async agentChangeRequests() : Promise<ChangeRequest[]> {
+    return await TAURI_INVOKE("agent_change_requests");
+},
+async resolveAgentChangeRequest(id: Id, approved: boolean) : Promise<Result<ChangeRequest | null, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("resolve_agent_change_request", { id, approved }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async agentHistory(limit: number) : Promise<AgentHistoryEntry[]> {
+    return await TAURI_INVOKE("agent_history", { limit });
+},
 /**
  * The Machines as they are, then every change over `events` until the
  * window goes away.
@@ -1094,6 +1119,7 @@ export type AgentConnection =
  * localhost doesn't edit.
  */
 "unreadable"
+export type AgentHistoryEntry = { timestampSecs: number; agentName: string; action: string; outcome: string }
 /**
  * One agent, as the Connect screen shows it: where it stands, and exactly
  * what Connect would write.
@@ -1164,6 +1190,8 @@ nextFreePort: number | null;
  * The names of the Services that depend on it, which may still expect its Port.
  */
 dependents: string[] }
+export type ChangeRequest = { id: Id; agentName: string; kind: string; summary: string; payloadJson: string; status: ChangeRequestStatus; createdAtSecs: number }
+export type ChangeRequestStatus = "pending" | "approved" | "denied"
 export type CheckoutInfo = { path: string; branch: string | null; isMain: boolean; uncommittedCount: number; unpushedCount: number; prState: string | null; prUrl: string | null; reclaimableBytes: number; activeRunCount: number; safeToRemove: boolean; envDiffersFromMain: boolean }
 /**
  * A command's failure: the core's typed error, and its message for the user.
