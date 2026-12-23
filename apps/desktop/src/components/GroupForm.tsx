@@ -90,7 +90,7 @@ export function GroupForm({ view, groupId, onSaved }: Props) {
               id={id}
               value={name}
               onChange={setName}
-              placeholder="Bus Booking"
+              placeholder="Full Stack (Web + API)"
               autoFocus
             />
           )}
@@ -109,64 +109,50 @@ export function GroupForm({ view, groupId, onSaved }: Props) {
       </FieldGroup>
 
       <FieldGroup>
-        <p className="secondary" style={{ margin: 0, fontSize: 11, fontWeight: 600 }}>
-          Services (in start order)
-        </p>
+        <p className={styles.sectionHeading}>Services (in start order)</p>
         {view.projects.length === 0 ? (
           <p className="secondary">Add at least one Project first.</p>
         ) : (
-          view.projects.map((project) => (
-            <div key={project.id} className={styles.card}>
-              <div className={styles.cardHeader}>
-                <strong style={{ fontSize: 12 }}>{project.name}</strong>
-                <span className="mono secondary" style={{ fontSize: 11 }}>
-                  {project.key}
-                </span>
+          <div className={styles.stack}>
+            {view.projects.map((project) => (
+              <div key={project.id} className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <strong className={styles.cardTitle}>{project.name}</strong>
+                  <span className="mono secondary">{project.key}</span>
+                </div>
+                {project.services.length === 0 ? (
+                  <span className="secondary">No services configured</span>
+                ) : (
+                  project.services.map((service) => {
+                    const member = members.find((m) => m.serviceId === service.id);
+                    const checked = member !== undefined;
+                    return (
+                      <div key={service.id} className={styles.checkRow}>
+                        <label className={styles.checkLabel}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleService(project.id, service.id)}
+                          />
+                          <span>{service.name}</span>
+                          {service.port !== null && <span className="mono secondary">:{service.port}</span>}
+                        </label>
+                        {checked && (
+                          <input
+                            className={`${styles.inlineInput} mono`}
+                            placeholder="branch (optional)"
+                            aria-label={`Expected branch for ${service.name}`}
+                            value={member.expectedBranch ?? ""}
+                            onChange={(e) => setBranch(service.id, e.target.value)}
+                          />
+                        )}
+                      </div>
+                    );
+                  })
+                )}
               </div>
-              {project.services.length === 0 ? (
-                <span className="secondary" style={{ fontSize: 11.5 }}>
-                  No services configured
-                </span>
-              ) : (
-                project.services.map((service) => {
-                  const member = members.find((m) => m.serviceId === service.id);
-                  const checked = member !== undefined;
-                  return (
-                    <div key={service.id} className={styles.actionsRow}>
-                      <label style={{ display: "flex", alignItems: "center", gap: 6, flex: 1 }}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleService(project.id, service.id)}
-                        />
-                        <span>{service.name}</span>
-                        {service.port !== null && <span className="mono secondary">:{service.port}</span>}
-                      </label>
-                      {checked && (
-                        <input
-                          className="mono"
-                          style={{
-                            width: 120,
-                            height: 24,
-                            padding: "0 6px",
-                            borderRadius: 5,
-                            border: "1px solid var(--separator)",
-                            background: "var(--surface-column)",
-                            color: "var(--text)",
-                            fontSize: 11,
-                          }}
-                          placeholder="branch (opt)"
-                          aria-label={`Expected branch for ${service.name}`}
-                          value={member.expectedBranch ?? ""}
-                          onChange={(e) => setBranch(service.id, e.target.value)}
-                        />
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </FieldGroup>
     </FormSheet>

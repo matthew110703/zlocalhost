@@ -36,6 +36,7 @@ import {
   useFollowingKey,
 } from "./Form";
 import { TerminalIcon } from "./Icons";
+import mdStyles from "./MasterDetail.module.css";
 import { serviceColor } from "./ServicesColumn";
 import { VariableEditor } from "./VariableEditor";
 
@@ -432,14 +433,13 @@ export function ServiceForm({ project, editing, draft, machine, onAdded }: Props
       />
       {!machine && (
         <FieldGroup>
-          <p className="secondary" style={{ margin: 0, fontSize: 11, fontWeight: 600 }}>
-            Crash & Health Rules
-          </p>
+          <p className={mdStyles.sectionHeading}>Crash &amp; Health Rules</p>
           <FieldRow>
             <Field title="On crash">
               {(id) => (
                 <select
                   id={id}
+                  className={mdStyles.select}
                   value={rules.onCrash}
                   onChange={(e) => setRules({ ...rules, onCrash: e.target.value as CrashPolicy })}
                 >
@@ -453,6 +453,7 @@ export function ServiceForm({ project, editing, draft, machine, onAdded }: Props
               {(id) => (
                 <select
                   id={id}
+                  className={mdStyles.select}
                   value={rules.onUnresponsive}
                   onChange={(e) => setRules({ ...rules, onUnresponsive: e.target.value as UnresponsivePolicy })}
                 >
@@ -467,6 +468,7 @@ export function ServiceForm({ project, editing, draft, machine, onAdded }: Props
                 {(id) => (
                   <input
                     id={id}
+                    className={`${mdStyles.input} mono`}
                     type="number"
                     min={1}
                     max={20}

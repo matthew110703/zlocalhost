@@ -447,6 +447,14 @@ async dismissDiscoveredRepo(repoPath: string) : Promise<Result<WorkspaceRootsCon
     else return { status: "error", error: e  as any };
 }
 },
+async undismissDiscoveredRepo(repoPath: string) : Promise<Result<WorkspaceRootsConfig, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undismiss_discovered_repo", { repoPath }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async discoverRepositories() : Promise<Result<DiscoveredRepository[], CommandError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("discover_repositories") };
@@ -1095,7 +1103,7 @@ reveal: "reveal"
 /**
  * A coding agent localhost can connect to its MCP server.
  */
-export type AgentClient = "claudeCode" | "cursor" | "codex"
+export type AgentClient = "claudeCode" | "cursor" | "codex" | "antigravity"
 /**
  * Where an agent stands with localhost.
  */

@@ -209,7 +209,7 @@ export function SuggestionReview({
       {() =>
         isScanning ? (
           <Working>
-            Looking for package.json, Compose, Python and Cargo files…
+            Looking for package.json, Compose, Python, Go, Makefile and Cargo files…
           </Working>
         ) : drafts.length === 0 ? (
           <FieldHint>{emptyMessage}</FieldHint>
@@ -575,7 +575,7 @@ export function DetectServicesForm({
   return (
     <FormSheet
       icon={<DetectIcon size={15} />}
-      title={`Detect Services${onMachine(machine)}`}
+      title={`Rescan & Detect Services${onMachine(machine)}`}
       subtitle={<ProjectContext name={project.name} path={project.path} machine={machine?.name} />}
       hint={count === 0 ? null : "↩ to add"}
       error={error}
@@ -596,7 +596,7 @@ export function DetectServicesForm({
         project={projectFolder(project)}
         machine={machine}
         existingServices={project.services}
-        emptyMessage="Nothing new found. Services this project already runs aren’t suggested again."
+        emptyMessage="Nothing new found. Services already configured for this project aren’t suggested again — any new or previously unselected ones appear here."
       />
     </FormSheet>
   );

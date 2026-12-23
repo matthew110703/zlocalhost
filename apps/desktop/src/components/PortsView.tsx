@@ -158,11 +158,11 @@ export function PortsView({ view }: { view: CoreView }) {
                   aria-expanded={showExternals}
                   onClick={() => setShowExternals((open) => !open)}
                 >
-                  <ChevronIcon className={showExternals ? styles.open : undefined} size={11} />
-                  <span>Docker & System ({externals.length})</span>
+                  <ChevronIcon className={styles.chevron} size={9} />
+                  <span>Docker &amp; System ({externals.length})</span>
                 </button>
                 {showExternals && (
-                  <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                  <ul className={styles.subList}>
                     {externals.map((ext) => (
                       <li key={ext.id} className={styles.row} role="presentation">
                         <span className={styles.ports}>

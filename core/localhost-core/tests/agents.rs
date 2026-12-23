@@ -51,6 +51,13 @@ TOKEN = "x"
 model = "o4-mini"
 "#;
 
+const ANTIGRAVITY_JSON: &str = r#"{
+  "mcpServers": {
+    "figma": { "command": "npx", "args": ["-y", "figma-mcp"] }
+  }
+}
+"#;
+
 struct Fixture {
     _temporary: TempDir,
     home: PathBuf,
@@ -67,12 +74,13 @@ impl Fixture {
         let command = temporary.path().join("localhost.app/Contents/Helpers/localhost");
         fs::create_dir_all(command.parent().unwrap()).unwrap();
         fs::write(&command, "#!/bin/sh\n").unwrap();
-        for folder in [".claude", ".cursor", ".codex"] {
+        for folder in [".claude", ".cursor", ".codex", ".gemini/antigravity", ".gemini/config"] {
             fs::create_dir_all(home.join(folder)).unwrap();
         }
         fs::write(home.join(".claude.json"), CLAUDE_JSON).unwrap();
         fs::write(home.join(".cursor/mcp.json"), CURSOR_JSON).unwrap();
         fs::write(home.join(".codex/config.toml"), CODEX_TOML).unwrap();
+        fs::write(home.join(".gemini/config/mcp_config.json"), ANTIGRAVITY_JSON).unwrap();
         Self { _temporary: temporary, home, storage, command }
     }
 
@@ -94,6 +102,7 @@ fn config(client: AgentClient) -> &'static str {
         AgentClient::ClaudeCode => ".claude.json",
         AgentClient::Cursor => ".cursor/mcp.json",
         AgentClient::Codex => ".codex/config.toml",
+        AgentClient::Antigravity => ".gemini/config/mcp_config.json",
     }
 }
 
@@ -102,6 +111,7 @@ fn original(client: AgentClient) -> &'static str {
         AgentClient::ClaudeCode => CLAUDE_JSON,
         AgentClient::Cursor => CURSOR_JSON,
         AgentClient::Codex => CODEX_TOML,
+        AgentClient::Antigravity => ANTIGRAVITY_JSON,
     }
 }
 
@@ -110,6 +120,7 @@ fn skill(client: AgentClient) -> &'static str {
         AgentClient::ClaudeCode => ".claude/skills/zlocalhost-mcp/SKILL.md",
         AgentClient::Cursor => ".cursor/skills/zlocalhost-mcp/SKILL.md",
         AgentClient::Codex => ".agents/skills/zlocalhost-mcp/SKILL.md",
+        AgentClient::Antigravity => ".gemini/config/skills/zlocalhost-mcp/SKILL.md",
     }
 }
 

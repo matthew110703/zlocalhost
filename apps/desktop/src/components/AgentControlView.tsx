@@ -58,7 +58,7 @@ export function AgentControlView() {
 
       <section className={styles.column} aria-label="Agent approval requests" data-column="list">
         <div className={styles.columnHeader}>
-          <span style={{ fontSize: 12, fontWeight: 600 }}>Approval Requests ({pending.length} pending)</span>
+          <span className={styles.columnTitle}>Approval Requests ({pending.length} pending)</span>
           <button className="button compact" onClick={() => void loadAgentControl()}>
             Refresh
           </button>
@@ -150,14 +150,10 @@ export function AgentControlView() {
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Recent Agent History</h3>
-            <span className="secondary" style={{ fontSize: 11 }}>
-              {history.length} entries
-            </span>
+            <span className={styles.mutedMeta}>{history.length} entries</span>
           </div>
           {history.length === 0 ? (
-            <p className="secondary" style={{ margin: 0 }}>
-              No agent actions recorded yet.
-            </p>
+            <p className={styles.mutedNote}>No agent actions recorded yet.</p>
           ) : (
             <table className={styles.table}>
               <thead>

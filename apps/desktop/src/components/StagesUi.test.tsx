@@ -20,6 +20,12 @@ const mocked = vi.hoisted(() => ({
   agentHistory: vi.fn(),
   openLog: vi.fn(),
   closeLog: vi.fn(),
+  discoverRepositories: vi.fn(),
+  workspaceRoots: vi.fn(),
+  suggestedProjectKey: vi.fn(),
+  addProject: vi.fn(),
+  dismissDiscoveredRepo: vi.fn(),
+  undismissDiscoveredRepo: vi.fn(),
 }));
 
 vi.mock("../bindings", () => ({
@@ -40,11 +46,20 @@ vi.mock("../bindings", () => ({
     agentHistory: mocked.agentHistory,
     openLog: mocked.openLog,
     closeLog: mocked.closeLog,
+    discoverRepositories: mocked.discoverRepositories,
+    workspaceRoots: mocked.workspaceRoots,
+    suggestedProjectKey: mocked.suggestedProjectKey,
+    addProject: mocked.addProject,
+    dismissDiscoveredRepo: mocked.dismissDiscoveredRepo,
+    undismissDiscoveredRepo: mocked.undismissDiscoveredRepo,
   },
 }));
 
+import { currentUi } from "../ui";
 import { AgentControlView } from "./AgentControlView";
+import { DiscoverReposSheet } from "./DiscoverReposSheet";
 import { GroupView } from "./GroupView";
+import { ServicesColumn } from "./ServicesColumn";
 import { SystemView } from "./SystemView";
 import { WorktreesPanel } from "./WorktreesPanel";
 
@@ -58,10 +73,10 @@ describe("Stages 1–6 React UI views", () => {
   it("GroupView starts, stops, and exports portable YAML for cross-project groups", async () => {
     mocked.startGroup.mockResolvedValue({ status: "ok", data: null });
     mocked.stopGroup.mockResolvedValue({ status: "ok", data: null });
-    mocked.exportGroupYaml.mockResolvedValue({ status: "ok", data: "zlocalhost_group: 1\nname: Bus Booking\n" });
+    mocked.exportGroupYaml.mockResolvedValue({ status: "ok", data: "zlocalhost_group: 1\nname: Full Stack\n" });
 
-    const web = service("avengers", 3000);
-    const proj = project("Avengers", 0, [web]);
+    const web = service("web", 3000);
+    const proj = project("WebApp", 0, [web]);
     const view = viewFromSnapshot({
       projects: [proj],
       statuses: [status(web.id, "running")],
@@ -69,13 +84,13 @@ describe("Stages 1–6 React UI views", () => {
     });
     const group = {
       id: "G1",
-      name: "Bus Booking",
-      key: "bus-booking",
+      name: "Full Stack",
+      key: "full-stack",
       members: [{ projectId: proj.id, serviceId: web.id, expectedBranch: "main" }],
     };
 
     render(<GroupView group={group} view={view} onRemoved={vi.fn()} />);
-    expect(screen.getByText("Bus Booking")).toBeTruthy();
+    expect(screen.getByText("Full Stack")).toBeTruthy();
     expect(screen.getByText("1 service across 1 project")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Start Group" }));
@@ -174,5 +189,81 @@ describe("Stages 1–6 React UI views", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Keep Running & Quit" }));
     expect(mocked.quitKeepingServices).toHaveBeenCalled();
+  });
+
+  it("DiscoverReposSheet lets users pick optional services, rescan added projects, and restore dismissed repos", async () => {
+    const existingProj = project("Existing", 0, [service("api", 8080)]);
+    const view = viewFromSnapshot({
+      projects: [existingProj],
+      statuses: [],
+      projectStates: [],
+    });
+    mocked.discoverRepositories.mockResolvedValue({
+      status: "ok",
+      data: [
+        {
+          name: "new-repo",
+          path: "/code/new-repo",
+          checkouts: ["/code/new-repo"],
+          suggestions: [
+            {
+              name: "Web",
+              key: "web",
+              workingDirectory: ".",
+              commandLine: "pnpm dev",
+              port: 3000,
+              portCanChange: true,
+              isRecommended: true,
+              foundIn: "package.json",
+              detail: "dev",
+              pythonEnvironment: null,
+              composeServices: [],
+            },
+            {
+              name: "Build",
+              key: "build",
+              workingDirectory: ".",
+              commandLine: "pnpm build",
+              port: null,
+              portCanChange: false,
+              isRecommended: false,
+              foundIn: "package.json",
+              detail: "build",
+              pythonEnvironment: null,
+              composeServices: [],
+            },
+          ],
+        },
+      ],
+    });
+    mocked.workspaceRoots.mockResolvedValue({ roots: ["/code"], dismissed: ["/code/old-repo"] });
+    mocked.undismissDiscoveredRepo.mockResolvedValue({ status: "ok", data: { roots: ["/code"], dismissed: [] } });
+
+    render(<DiscoverReposSheet view={view} />);
+    expect(await screen.findByText("new-repo")).toBeTruthy();
+    expect(screen.getByText("1 of 2 service(s) selected")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose Services…" }));
+    fireEvent.click(screen.getByLabelText(/Build/));
+    expect(screen.getByText("2 of 2 service(s) selected")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    expect(mocked.undismissDiscoveredRepo).toHaveBeenCalledWith("/code/old-repo");
+
+    fireEvent.click(screen.getByRole("button", { name: "Rescan Services…" }));
+    expect(currentUi().sheet).toEqual({ kind: "detectServices", projectId: existingProj.id });
+  });
+
+  it("ServicesColumn exposes a one-click Rescan button to configure new or unselected services", () => {
+    const proj = project("WebApp", 0, [service("web", 3000)]);
+    const view = viewFromSnapshot({
+      projects: [proj],
+      statuses: [],
+      projectStates: [],
+    });
+    render(<ServicesColumn project={proj} view={view} selection={{ kind: "none" }} onSelect={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Rescan" }));
+    expect(currentUi().sheet).toEqual({ kind: "detectServices", projectId: proj.id, machine: undefined });
   });
 });

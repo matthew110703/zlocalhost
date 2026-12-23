@@ -56,7 +56,7 @@ export function SystemView() {
       />
 
       <section className={styles.column} aria-label="System health" data-column="list">
-        <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 12, overflowY: "auto" }}>
+        <div className={styles.scrollColumn}>
           <div className={styles.card}>
             <div className={styles.cardHeader}>
               <h3 className={styles.cardTitle}>
@@ -81,9 +81,10 @@ export function SystemView() {
                   <span>of</span>
                   <span className="mono">{snapshot.diskTotalGb} GB</span>
                 </div>
-                <label className={styles.rowMeta} style={{ marginTop: 4 }}>
+                <label className={styles.thresholdRow}>
                   <span>Warn above:</span>
                   <select
+                    className={styles.selectCompact}
                     aria-label="Disk warning threshold"
                     value={threshold}
                     onChange={(e) => setThreshold(Number(e.target.value))}
@@ -134,7 +135,7 @@ export function SystemView() {
                 Configure…
               </button>
             </div>
-            <p className="secondary" style={{ margin: 0, fontSize: 12 }}>
+            <p className={styles.mutedNote}>
               Configure root workspace folders to auto-discover Git repositories and worktrees.
             </p>
           </div>
@@ -145,9 +146,7 @@ export function SystemView() {
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Heaviest Processes</h3>
-            <span className="secondary" style={{ fontSize: 11 }}>
-              Sampled on demand
-            </span>
+            <span className={styles.mutedMeta}>Sampled on demand</span>
           </div>
           {snapshot && snapshot.heaviestProcesses.length > 0 ? (
             <table className={styles.table}>
@@ -169,7 +168,7 @@ export function SystemView() {
               </tbody>
             </table>
           ) : (
-            <p className="secondary" style={{ margin: 0 }}>
+            <p className={styles.mutedNote}>
               {isLoading ? "Sampling running processes…" : "No process samples available."}
             </p>
           )}

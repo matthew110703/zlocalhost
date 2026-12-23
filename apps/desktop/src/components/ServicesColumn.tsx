@@ -11,12 +11,13 @@ import { SHORTCUTS, shortcutLabel } from "../keyboard";
 import { SERVICE_CONCEPT } from "../onboarding";
 import { showAlert, showSheet } from "../ui";
 import { EmptyState } from "./EmptyState";
-import { ArrowUpRightIcon, LayersIcon, PlayIcon, PlusIcon, StopIcon, TerminalIcon } from "./Icons";
+import { ArrowUpRightIcon, DetectIcon, LayersIcon, PlayIcon, PlusIcon, StopIcon, TerminalIcon } from "./Icons";
 import { Menu, type MenuItem, useContextMenu } from "./Menu";
 import { ServiceDots } from "./ServiceDots";
 import { ShortcutBadge } from "./ShortcutBadge";
 import { StateGlyph } from "./StateGlyph";
 import { ProjectStats } from "./Stats";
+import mdStyles from "./MasterDetail.module.css";
 import styles from "./ServicesColumn.module.css";
 
 /**
@@ -62,11 +63,25 @@ type Props = {
 export function ServicesColumn({ project, view, selection, onSelect, place = thisComputer, headerSlot }: Props) {
   const machine = place.machine;
   const problem = editProblem(place);
+  const rescanButton = !problem ? (
+    <button
+      className="button compact"
+      title="Rescan project folder for new or previously unselected services"
+      onClick={() => showSheet({ kind: "detectServices", projectId: project.id, machine })}
+    >
+      <DetectIcon size={11} />
+      Rescan
+    </button>
+  ) : null;
+
   if (project.services.length === 0) {
     return (
       <section className={styles.column} aria-label={`${project.name} services`} data-column="list">
-        {headerSlot && (
-          <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--separator)" }}>{headerSlot}</div>
+        {(headerSlot || rescanButton) && (
+          <div className={mdStyles.columnHeaderBar}>
+            {headerSlot ?? <span />}
+            {rescanButton}
+          </div>
         )}
         <EmptyState
           icon={<TerminalIcon size={40} />}
@@ -105,8 +120,11 @@ export function ServicesColumn({ project, view, selection, onSelect, place = thi
         : null;
   return (
     <section className={styles.column} aria-label={`${project.name} services`} data-column="list">
-      {headerSlot && (
-        <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--separator)" }}>{headerSlot}</div>
+      {(headerSlot || rescanButton) && (
+        <div className={mdStyles.columnHeaderBar}>
+          {headerSlot ?? <span />}
+          {rescanButton}
+        </div>
       )}
       <ul
         className={styles.list}

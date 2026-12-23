@@ -161,7 +161,7 @@ function WatchedFoldersSection() {
         title="Watched folders"
         detail="Root folders scanned for Git repositories, worktrees, and services."
       >
-        <div style={{ display: "flex", gap: 6 }}>
+        <div className={styles.rowActions}>
           <button className="button" onClick={() => void addFolder()}>
             Add Folder…
           </button>

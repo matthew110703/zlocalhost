@@ -3,6 +3,7 @@ import { commands, type Project } from "../bindings";
 import { closeSheet } from "../ui";
 import { Field, FieldGroup, FormSheet, TextField } from "./Form";
 import { BranchIcon, LayersIcon } from "./Icons";
+import styles from "./MasterDetail.module.css";
 
 export function CreateWorktreeSheet({ project }: { project: Project }) {
   const [branch, setBranch] = useState("");
@@ -46,7 +47,7 @@ export function CreateWorktreeSheet({ project }: { project: Project }) {
     >
       <FieldGroup>
         <Field title="Branch name">
-          {(id) => <TextField id={id} value={branch} onChange={setBranch} placeholder="feat/bus-booking" isMonospaced autoFocus />}
+          {(id) => <TextField id={id} value={branch} onChange={setBranch} placeholder="feat/new-feature" isMonospaced autoFocus />}
         </Field>
         <Field title="Folder path" note="optional — defaults beside main repo">
           {(id) => (
@@ -140,17 +141,9 @@ export function SideBySideCopySheet({
           {(id) => (
             <select
               id={id}
+              className={styles.select}
               value={serviceId}
               onChange={(e) => setServiceId(e.target.value)}
-              style={{
-                width: "100%",
-                height: 30,
-                padding: "0 8px",
-                borderRadius: 6,
-                border: "1px solid var(--separator)",
-                background: "var(--surface-column)",
-                color: "var(--text)",
-              }}
             >
               {project.services.map((s) => (
                 <option key={s.id} value={s.id}>

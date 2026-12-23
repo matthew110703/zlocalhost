@@ -148,6 +148,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             discovery::add_workspace_root,
             discovery::remove_workspace_root,
             discovery::dismiss_discovered_repo,
+            discovery::undismiss_discovered_repo,
             discovery::discover_repositories,
             discovery::external_services,
             discovery::listener_service_draft,

@@ -45,6 +45,10 @@ const cursor = agent("cursor", "Cursor", {
   backupPath: "/home/me/.cursor/mcp.json.localhost-backup",
 });
 const codex = agent("codex", "Codex", { connection: "notInstalled", summary: "Codex isn’t installed." });
+const antigravity = agent("antigravity", "Antigravity", {
+  configPath: "/home/me/.gemini/config/mcp_config.json",
+  skillPath: "/home/me/.gemini/config/skills/zlocalhost-mcp/SKILL.md",
+});
 
 function commandLine(state: CommandLineStatus["state"], summary: string): CommandLineStatus {
   return { state, path: "/home/me/.local/bin/localhost", command: "/opt/localhost/localhost", summary };
@@ -57,7 +61,7 @@ function group(name: string) {
 describe("ConnectAgents", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    commands.agentStatuses.mockResolvedValue([claude, cursor, codex]);
+    commands.agentStatuses.mockResolvedValue([claude, cursor, codex, antigravity]);
     commands.commandLineStatus.mockResolvedValue(commandLine("notAdded", "Terminals don’t find localhost."));
   });
 
@@ -72,6 +76,8 @@ describe("ConnectAgents", () => {
     expect(group("Cursor").getByRole("button", { name: "Disconnect Cursor" }).className).not.toContain("accent");
     expect(group("Codex").getByText("Not installed")).toBeTruthy();
     expect(group("Codex").queryAllByRole("button")).toEqual([]);
+    expect(group("Antigravity").getByText("Not connected")).toBeTruthy();
+    expect(group("Antigravity").getByRole("button", { name: "Connect Antigravity" }).className).toContain("accent");
   });
 
   it("shows the agents before the command-line status arrives", async () => {

@@ -38,6 +38,12 @@ pub fn dismiss_discovered_repo(repo_path: String) -> CommandResult<WorkspaceRoot
 
 #[tauri::command]
 #[specta::specta]
+pub fn undismiss_discovered_repo(repo_path: String) -> CommandResult<WorkspaceRootsConfig> {
+    Ok(WorkspaceRoots::open(&crate::storage_root()).undismiss(&repo_path)?)
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn discover_repositories(state: tauri::State<'_, AppState>) -> CommandResult<Vec<DiscoveredRepository>> {
     let existing = state.core()?.library.projects();
     let root = crate::storage_root();

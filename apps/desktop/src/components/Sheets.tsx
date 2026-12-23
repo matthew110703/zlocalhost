@@ -119,7 +119,7 @@ function sheetContent(
     case "groupForm":
       return <GroupForm view={view} groupId={sheet.groupId} />;
     case "discoverRepos":
-      return <DiscoverReposSheet onAdded={(added) => onSelectProject(added.id)} />;
+      return <DiscoverReposSheet view={view} onAdded={(added) => onSelectProject(added.id)} />;
     case "createWorktree": {
       const target = project(sheet.projectId);
       return target ? <CreateWorktreeSheet project={target} /> : null;

@@ -304,7 +304,7 @@ function GroupRow({
     { label: "Stop Group", onSelect: () => void stopGroup(group.id) },
     "separator",
     { label: "Edit Group…", onSelect: () => showSheet({ kind: "groupForm", groupId: group.id }) },
-    { label: "Remove Group", destructive: true, onSelect: () => void removeGroup(group.id) },
+    { label: "Remove Group", isDestructive: true, onSelect: () => void removeGroup(group.id) },
   ]);
   return (
     <li
@@ -343,7 +343,7 @@ type ProjectRowProps = {
 
 function ProjectRow({ project, view, index, id, isSelected, onSelect, isDimmed = false, menuItems }: ProjectRowProps) {
   const state = view.projectStates.get(project.id) ?? null;
-  const context = useContextMenu(`${project.name} actions`, menuItems ?? (() => projectMenuItems(project)));
+  const context = useContextMenu(`${project.name} actions`, menuItems ?? (() => projectMenuItems(project, true)));
   return (
     <li
       id={id}

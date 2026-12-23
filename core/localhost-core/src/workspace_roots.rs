@@ -106,6 +106,14 @@ impl WorkspaceRoots {
         Ok(config)
     }
 
+    pub fn undismiss(&self, repo_path: &str) -> Result<WorkspaceRootsConfig, LocalhostError> {
+        let norm = standardize(Path::new(repo_path)).to_string_lossy().into_owned();
+        let mut config = self.load();
+        config.dismissed.retain(|d| d != &norm && d != repo_path);
+        self.save(&config)?;
+        Ok(config)
+    }
+
     /// Walks every configured root, finds Git repositories, groups worktrees
     /// sharing a common `.git` directory, and skips already-configured or
     /// dismissed repositories.

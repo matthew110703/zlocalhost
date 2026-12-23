@@ -54,16 +54,19 @@ pub enum AgentClient {
     ClaudeCode,
     Cursor,
     Codex,
+    Antigravity,
 }
 
 impl AgentClient {
-    pub const ALL: [AgentClient; 3] = [AgentClient::ClaudeCode, AgentClient::Cursor, AgentClient::Codex];
+    pub const ALL: [AgentClient; 4] =
+        [AgentClient::ClaudeCode, AgentClient::Cursor, AgentClient::Codex, AgentClient::Antigravity];
 
     pub fn name(self) -> &'static str {
         match self {
             AgentClient::ClaudeCode => "Claude Code",
             AgentClient::Cursor => "Cursor",
             AgentClient::Codex => "Codex",
+            AgentClient::Antigravity => "Antigravity",
         }
     }
 
@@ -72,6 +75,7 @@ impl AgentClient {
             AgentClient::ClaudeCode => "claude-code",
             AgentClient::Cursor => "cursor",
             AgentClient::Codex => "codex",
+            AgentClient::Antigravity => "antigravity",
         }
     }
 
@@ -81,6 +85,7 @@ impl AgentClient {
             AgentClient::ClaudeCode => home.join(".claude"),
             AgentClient::Cursor => home.join(".cursor"),
             AgentClient::Codex => home.join(".codex"),
+            AgentClient::Antigravity => join(home, &[".gemini", "antigravity"]),
         }
     }
 
@@ -89,6 +94,7 @@ impl AgentClient {
             AgentClient::ClaudeCode => home.join(".claude.json"),
             AgentClient::Cursor => join(home, &[".cursor", "mcp.json"]),
             AgentClient::Codex => join(home, &[".codex", "config.toml"]),
+            AgentClient::Antigravity => join(home, &[".gemini", "config", "mcp_config.json"]),
         }
     }
 
@@ -97,20 +103,23 @@ impl AgentClient {
             AgentClient::ClaudeCode => join(home, &[".claude", "skills"]),
             AgentClient::Cursor => join(home, &[".cursor", "skills"]),
             AgentClient::Codex => join(home, &[".agents", "skills"]),
+            AgentClient::Antigravity => join(home, &[".gemini", "config", "skills"]),
         };
         join(&skills, &[SKILL_FOLDER, "SKILL.md"])
     }
 
     fn is_installed(self, home: &Path) -> bool {
-        exists(&self.folder(home)) || (self == AgentClient::ClaudeCode && exists(&self.config_path(home)))
+        exists(&self.folder(home))
+            || (matches!(self, AgentClient::ClaudeCode | AgentClient::Antigravity) && exists(&self.config_path(home)))
     }
 
     /// When the agent reads its MCP servers.
     fn next_step(self) -> &'static str {
         match self {
-            AgentClient::ClaudeCode => "New Claude Code sessions can use localhost.",
+            AgentClient::ClaudeCode => "New Claude Code sessions can use zlocalhost.",
             AgentClient::Cursor => "Cursor picks it up; check Cursor Settings › MCP.",
-            AgentClient::Codex => "Restart Codex to use localhost.",
+            AgentClient::Codex => "Restart Codex to use zlocalhost.",
+            AgentClient::Antigravity => "New Antigravity sessions can use zlocalhost.",
         }
     }
 }
@@ -347,7 +356,7 @@ impl AgentSetup {
                 &TOML_PATH,
                 &[("command", toml_edit::render_string(&command)), ("args", toml_edit::render_strings(arguments))],
             ),
-            AgentClient::ClaudeCode | AgentClient::Cursor => {
+            AgentClient::ClaudeCode | AgentClient::Cursor | AgentClient::Antigravity => {
                 match json_edit::get(text, &JSON_PATH) {
                     // A stdio server of the user's: only what runs it changes, its `env` and the rest stay.
                     Ok(Some(Value::Object(entry)))
@@ -416,8 +425,10 @@ impl AgentSetup {
         if files::read(&skill)?.as_deref() != Some(AGENT_SKILL) {
             files::write(&skill, AGENT_SKILL)?;
         }
-        // Cursor reads this folder too: its own copy would be a second one.
-        if client != AgentClient::Cursor && files::read(&cursor_own)?.is_some_and(|text| is_our_skill(&text)) {
+        // Cursor reads Claude Code's and Codex's skill folders too: its own copy would be a second one.
+        if matches!(client, AgentClient::ClaudeCode | AgentClient::Codex)
+            && files::read(&cursor_own)?.is_some_and(|text| is_our_skill(&text))
+        {
             files::remove_with_folder(&cursor_own)?;
         }
         Ok(())
@@ -447,7 +458,9 @@ impl AgentSetup {
         } else if let Some(text) = files::read(&path)? {
             let edited = match client {
                 AgentClient::Codex => toml_edit::remove(&text, &TOML_PATH),
-                AgentClient::ClaudeCode | AgentClient::Cursor => json_edit::remove(&text, &JSON_PATH),
+                AgentClient::ClaudeCode | AgentClient::Cursor | AgentClient::Antigravity => {
+                    json_edit::remove(&text, &JSON_PATH)
+                }
             }
             .map_err(|reason| self.unsupported(&path, reason))?;
             if let Some(edited) = edited {
@@ -460,7 +473,9 @@ impl AgentSetup {
             files::remove_with_folder(&skill)?;
         }
         // Cursor read that copy: a connected Cursor gets its own again.
-        if client != AgentClient::Cursor && self.read_entry(AgentClient::Cursor).is_ok_and(|entry| entry.is_some()) {
+        if matches!(client, AgentClient::ClaudeCode | AgentClient::Codex)
+            && self.read_entry(AgentClient::Cursor).is_ok_and(|entry| entry.is_some())
+        {
             self.install_skill(AgentClient::Cursor)?;
         }
         Ok(self.status(client))
@@ -525,7 +540,7 @@ impl AgentSetup {
     fn entry_text(&self, client: AgentClient) -> String {
         let command = self.command.to_string_lossy();
         match client {
-            AgentClient::ClaudeCode | AgentClient::Cursor => {
+            AgentClient::ClaudeCode | AgentClient::Cursor | AgentClient::Antigravity => {
                 json_edit::set("", &JSON_PATH, &self.entry()).unwrap_or_default()
             }
             AgentClient::Codex => format!(
@@ -549,13 +564,15 @@ impl AgentSetup {
         match client {
             AgentClient::Codex => Ok(toml_edit::table(&text, &TOML_PATH)?
                 .map(|table| Entry::new(table.string("command"), table.strings("args").unwrap_or_default()))),
-            AgentClient::ClaudeCode | AgentClient::Cursor => Ok(json_edit::get(&text, &JSON_PATH)?.map(|entry| {
-                let arguments = entry.get("args").and_then(|args| serde_json::from_value(args.clone()).ok());
-                Entry::new(
-                    entry.get("command").and_then(Value::as_str).map(str::to_string),
-                    arguments.unwrap_or_default(),
-                )
-            })),
+            AgentClient::ClaudeCode | AgentClient::Cursor | AgentClient::Antigravity => {
+                Ok(json_edit::get(&text, &JSON_PATH)?.map(|entry| {
+                    let arguments = entry.get("args").and_then(|args| serde_json::from_value(args.clone()).ok());
+                    Entry::new(
+                        entry.get("command").and_then(Value::as_str).map(str::to_string),
+                        arguments.unwrap_or_default(),
+                    )
+                }))
+            }
         }
     }
 }
