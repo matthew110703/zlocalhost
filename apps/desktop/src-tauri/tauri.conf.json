@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "zlocalhost",
+  "mainBinaryName": "zlocalhost-app",
+  "version": "0.1.0",
+  "identifier": "io.github.matthew110703.zlocalhost",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "zlocalhost",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 720,
+        "minHeight": 420,
+        "center": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "dmg", "app", "deb", "rpm", "appimage"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "15.0"
+    },
+    "category": "DeveloperTool",
+    "shortDescription": "Run your local projects' services from one window",
+    "longDescription": "zlocalhost remembers how each of your local development projects runs, and lets you start, stop and watch all of its services from one window.",
+    "homepage": "https://github.com/matthew110703/zlocalhost",
+    "publisher": "Matthew R",
+    "copyright": "MIT License.",
+    "license": "MIT"
+  }
+}
